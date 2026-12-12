@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Admin Panel - ครัวบ้านเรา</title>
+
+<style>
+  :root{
+    --accent:#ff6600;
+    --accent-2:#ff8800;
+    --bg: #fffaf5;
+    --dark:#202020;
+    --panel:#2a2a2a;
+  }
+  
+  /* ปลดล็อก user-select สำหรับหน้า Admin ให้ Copy/Paste ข้อความได้ */
+  body { font-family: Tahoma, sans-serif; margin:0; background:var(--bg); color:#222; -webkit-text-size-adjust: 100%; }
+  * { box-sizing: border-box; }
+  img { max-width: 100%; }
+
+  header { background:var(--accent); color:white; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; position:fixed; left:230px; right:0; top:0; z-index:30; }
+  header h2 { margin:0; font-size:18px; }
+  header .right-actions { display:flex; gap:8px; align-items:center; }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 230px; height: 100vh;
+    background: var(--dark); color: #fff; padding-top: 18px;
+    box-shadow: 2px 0 6px rgba(0,0,0,0.15); z-index:40;
+    display:flex; flex-direction:column; align-items:stretch;
+  }
+  .brand { display:flex; gap:10px; align-items:center; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .brand img { width:38px; height:38px; object-fit:cover; border-radius:6px; }
+  .brand .title { font-weight:700; font-size:16px; line-height:1; }
+  .brand .sub { font-size:12px; color:rgba(255,255,255,0.7); margin-top:3px; }
+
+  .sidebar-menu { list-style:none; padding:12px 0; margin:0; flex:1; }
+  .sidebar-menu li { margin:6px 8px; }
+  .sidebar-menu a {
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    color:#fff; text-decoration:none; background:var(--panel);
+    border-radius:8px; border-left:4px solid transparent;
+    transition: all 0.15s ease; font-size:14px;
+  }
+  .sidebar-menu a:hover { transform: translateX(4px); background:#333; border-left:4px solid var(--accent); }
+  .sidebar-menu a.active { background: var(--panel); color: #fff; border-left:4px solid var(--accent); box-shadow: none; }
+  .sidebar-bottom { padding:12px 14px; border-top:1px solid rgba(255,255,255,0.03); font-size:13px; color:rgba(255,255,255,0.8); }
+
+  /* Main content */
+  .main-content { margin-left:230px; padding:84px 22px 32px 22px; min-height:100vh; box-sizing:border-box; }
+  .section { padding:6px 0; display:none; }
+  .section.active { display:block; }
+
+  .btn { padding:6px 10px; border:none; border-radius:6px; cursor:pointer; color:white; font-size: 14px; }
+  .btn-add { background:#28a745; }
+  .btn-edit { background:#007bff; }
+  .btn-del { background:#dc3545; }
+  .btn-neutral { background:var(--accent-2); color:#fff; border: none; }
+
+  table { width:100%; border-collapse:collapse; margin-top:12px; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+  thead th { background:var(--accent); color:white; padding:10px; text-align:center; font-weight:600; }
+  td, th { border-bottom:1px solid #eee; padding:10px; vertical-align:middle; }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); justify-content: center; align-items: center; z-index: 200; }
+  .modal { background: white; padding: 28px 32px; border-radius: 18px; width: 980px; max-width: 96vw; box-shadow: 0 22px 60px rgba(0,0,0,0.28); animation: popIn 0.18s ease; }
+  .modal-content { display: grid; grid-template-columns: 1fr 340px; gap: 36px; }
+  .modal input, .modal select, .modal textarea { padding: 13px 15px; border-radius: 10px; border: 1px solid #ccc; width: 100%; margin-bottom: 14px; background: #fff; font-size: 15px; }
+  .preview { width: 100%; height: 300px; object-fit: cover; border-radius: 14px; border: 1px solid #ddd; background: #f4f4f4; }
+
+  /* Option UI */
+  .opt-group { margin-bottom: 14px; border: 1px solid #dcdcdc; border-radius: 12px; overflow: hidden; background: white; transition: 0.22s; }
+  .opt-header { padding: 12px 16px; background: #f7f7f7; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .opt-header-left { display: flex; align-items: center; gap: 10px; }
+  .opt-header-left input[type="checkbox"] { width: 18px; height: 18px; }
+  .opt-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .opt-arrow { transition: 0.25s; font-size: 18px; opacity: 0.6; }
+  .opt-group.active { border-color: var(--accent); }
+  .opt-group.active .opt-arrow { transform: rotate(180deg); }
+  .opt-options { padding: 12px 18px 10px; display: none; }
+  .opt-group.active .opt-options { display: block; }
+  .opt-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; line-height: 1; width: 100%; }
+  .opt-item input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+  .opt-item label, .opt-item span { font-size: 15px; white-space: nowrap; line-height: 1.2; flex-grow: 1; overflow: hidden; }
+  .opt-price { margin-left: auto; font-size: 15px; white-space: nowrap; flex-shrink: 0; }
+  
+  .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom:20px; }
+  .input { padding: 10px; width: 100%; margin-bottom:12px; border-radius: 8px; border:1px solid #ccc; }
+  
+  /* Toggle Switch */
+  .switch { position: relative; display: inline-block; width: 46px; height: 24px; }
+  .switch input { display:none; }
+  .slider { position:absolute; inset:0; background:#ccc; border-radius:34px; transition:.3s; }
+  .slider:before { content:""; position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:white; border-radius:50%; transition:.3s; }
+  input:checked + .slider { background:#4caf50; }
+  input:checked + .slider:before { transform:translateX(22px); }
+
+  @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Mobile layout */
+  @media (max-width: 768px) {
+    body { background:#f6f7fb; }
+    .sidebar {
+      position: fixed; bottom: 0; left: 0; right: 0; top: auto; height: 64px; width: 100%;
+      flex-direction: row; justify-content: space-around; align-items: center;
+      background: white; border-top: 1px solid #ddd; z-index: 999; padding: 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    }
+    .brand, .sidebar-bottom { display: none; }
+    .sidebar-menu { display: flex; width: 100%; padding: 0; justify-content: space-around; }
+    .sidebar-menu li { margin: 0; flex: 1; }
+    .sidebar-menu a { flex-direction: column; gap: 4px; padding: 8px 0; font-size: 11px; border: none; background: transparent; color: #666; justify-content: center; }
+    .sidebar-menu a:hover { transform: none; background: transparent; border: none; }
+    .sidebar-menu a.active { background: transparent; color: var(--accent); border: none; font-weight: bold; }
+    header { left: 0; }
+    .main-content { margin-left: 0; padding: 70px 10px 80px 10px; }
+    .card { padding: 14px; }
+    .modal { padding: 20px; }
+    .modal-content { grid-template-columns: 1fr; }
+    /* =========================================
+       แปลงตาราง Order เป็น Card (สำหรับมือถือ)
+       ========================================= */
+    #orderSec table, #orderSec thead, #orderSec tbody, #orderSec th, #orderSec td, #orderSec tr {
+      display: block;
+      width: 100%;
+    }
+    #orderSec thead { display: none; } /* ซ่อนหัวตารางบนมือถือ */
+    
+    #orderSec tr {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+      padding: 16px;
+      border: 1px solid #eaeaea;
+    }
+    
+    #orderSec td {
+      border: none;
+      border-bottom: 1px dashed #eee;
+      position: relative;
+      padding: 12px 0 12px 100px; /* เว้นซ้ายไว้โชว์ Label */
+      text-align: right;
+      min-height: 45px;
+    }
+    #orderSec td:last-child { border-bottom: none; padding-bottom: 0; }
+    
+    /* สร้างหัวข้อ Label ฝั่งซ้ายมือ */
+    #orderSec td:before {
+      content: attr(data-label);
+      position: absolute;
+      left: 0;
+      top: 14px;
+      font-weight: bold;
+      color: #888;
+      text-align: left;
+    }
+
+    /* ตกแต่งช่อง "รายการอาหาร" ให้เต็มกรอบและดูง่ายขึ้น */
+    #orderSec td[data-label="รายการ"] {
+      padding-left: 0;
+      text-align: left;
+      background: #f9fbfd;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 12px 0;
+      border: 1px solid #f0f0f0;
+    }
+    #orderSec td[data-label="รายการ"]:before {
+      position: static;
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    /* ขยายปุ่ม "จัดการ" ให้กดง่ายขึ้นในมือถือ */
+    #orderSec td[data-label="จัดการ"] {
+      padding-left: 0;
+      text-align: center;
+      margin-top: 10px;
+    }
+    #orderSec td[data-label="จัดการ"]:before { display: none; } /* ซ่อนคำว่าจัดการ */
+    #orderSec td[data-label="จัดการ"] > div {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr; /* แบ่งปุ่มละครึ่งจอ */
+      gap: 10px;
+    }
+    /* ให้ปุ่ม "สำเร็จ" หรือ "ถ่ายรูป" กินพื้นที่เต็มความกว้าง */
+    #orderSec td[data-label="จัดการ"] > div button.btn-del,
+    #orderSec td[data-label="จัดการ"] > div button:first-child {
+      grid-column: span 2;
+      padding: 12px;
+      font-size: 16px;
+    }
+  }
+
+    /* --- CSS สำหรับการพิมพ์ใบออเดอร์ (อัปเดตแก้ปัญหาบนมือถือ) --- */
+/* หน้าจอปกติ ให้ซ่อนใบเสร็จไว้เสมอ */
+@media screen {
+  #printReceiptArea { display: none !important; }
+}
+
+@media print {
+  /* 1. ซ่อนทุกอย่างที่ไม่เกี่ยวข้อง */
+  aside, header, .section, .modal-bg, .sidebar {
+    display: none !important;
+  }
+  
+  /* 2. ล้างความสูงทั้งหมดที่ทำให้เกิดกระดาษเปล่าหลายหน้า */
+  body, html, .main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    min-height: auto !important; /* ยกเลิก 100vh */
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* 3. ตั้งค่ากระดาษ 90mm */
+  @page {
+    size: 90mm auto; 
+    margin: 0; 
+  }
+
+  /* 4. เปิดโชว์แค่พื้นที่ใบเสร็จ */
+  #printReceiptArea {
+    display: block !important;
+    width: 80mm; 
+    margin: 0 auto; 
+    padding: 5mm; 
+    border: none;
+    font-family: 'Tahoma', sans-serif;
+    color: #000;
+  }
+
+  /* 5. สไตล์ใบเสร็จ */
+  .receipt-box { font-size: 15px; line-height: 1.5; }
+  .receipt-header { text-align: center; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px dashed #000; }
+  .receipt-item { display: flex !important; justify-content: space-between; margin-bottom: 5px; }
+  .receipt-total { padding-top: 8px; margin-top: 8px; font-weight: bold; text-align: right; font-size: 18px; border-top: 1px dashed #000; }
+  .receipt-footer { text-align: center; font-size: 12px; margin-top: 15px; padding-top: 8px; }
+}
+
+/* =========================================
+     ✨ อนิเมชันต้อนรับ (Welcome Animations) ✨
+     ========================================= */
+  @media (min-width: 769px) {
+    .sidebar { animation: slideInLeft 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+  }
+  @media (max-width: 768px) {
+    .sidebar { animation: slideInBottom 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+  }
+  
+  header {
+    animation: slideInTop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    animation-delay: 0.1s;
+    opacity: 0;
+  }
+
+  @keyframes slideInLeft {
+    0% { transform: translateX(-100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slideInBottom {
+    0% { transform: translateY(100%); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes slideInTop {
+    0% { transform: translateY(-100%); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+
+  @keyframes popInWelcome {
+    0% { transform: scale(0.85) translateY(20px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 rgba(255, 102, 0, 0.4); }
+    70% { box-shadow: 0 0 0 25px rgba(255, 102, 0, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 102, 0, 0); }
+  }
+
+  /* 🌟 บังคับให้หลอดโหลดวิ่งตั้งแต่ 0% ถึง 100% ด้วย CSS อัตโนมัติ */
+  @keyframes runLoadingBar {
+    0% { width: 0%; }
+    100% { width: 100%; }
+  }
+
+  .welcome-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 160px);
+    text-align: center;
+    animation: popInWelcome 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  
+  /* 🌟 ขยายโลโก้ให้ใหญ่ขึ้นเป็น 180px พร้อมขอบเรืองแสงสวยงาม */
+  .welcome-logo {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 5px solid white;
+    box-shadow: 0 12px 30px rgba(255,102,0,0.25);
+    margin-bottom: 25px;
+    animation: pulseGlow 2s infinite;
+  }
+
+  .welcome-title {
+    font-size: 28px;
+    color: var(--accent);
+    margin: 0 0 10px 0;
+    font-weight: bold;
+  }
+  .welcome-subtitle {
+    font-size: 16px;
+    color: #666;
+    margin: 0 0 35px 0;
+  }
+  .loading-bar-container {
+    width: 260px;
+    height: 8px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .loading-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ff8800, #ff6600);
+    width: 0%;
+    border-radius: 10px;
+    /* สั่งรันแอนิเมชันทันที 2.2 วินาที */
+    animation: runLoadingBar 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  
+</style>
+</head>
+<body>
+
+<aside class="sidebar" aria-label="Main sidebar">
+  <div class="brand">
+    <img id="brandLogo" src="https://vxutzcrwqbnkcwxtdphy.supabase.co/storage/v1/object/public/Logo/logo.png" alt="logo">
+    <div>
+      <div id="brandTitle" class="title">ร้านครัวบ้านเรา</div>
+      <div class="sub">Admin Panel</div>
+    </div>
+  </div>
+
+  <ul class="sidebar-menu" role="menu">
+    <li><a href="#" id="tab-dashboard" onclick="switchTab('dashboardSec'); return false;">📊 Dashboard</a></li>
+    <li><a href="#" id="tab-order" onclick="switchTab('orderSec'); return false;">🧾 คิว Order</a></li>
+    <li><a href="#" id="tab-menu" onclick="switchTab('menuSec'); return false;">📋 จัดการเมนู</a></li>
+    <li><a href="#" id="tab-opt" onclick="switchTab('optSec'); return false;">✅️ ตัวเลือก</a></li>
+    <li><a href="#" id="tab-settings" onclick="switchTab('settingsSec'); return false;">🏪 ตั้งค่าร้าน</a></li>
+  </ul>
+
+  <div class="sidebar-bottom">
+    วันที่: <span id="todayDate"></span>
+  </div>
+</aside>
+
+<header>
+  <h2 id="pageTitle">Dashboard</h2>
+  <div class="right-actions">
+    <button onclick="logout()" class="btn" style="background:#ff0066;">ออกจากระบบ</button>
+  </div>
+</header>
+
+<main class="main-content">
+
+  <!-- 🌟 กราฟิกต้อนรับก่อนเข้าระบบ (Welcome Intro) 🌟 -->
+  <div id="welcomeIntroSec" class="section active">
+    <div class="welcome-container">
+      <img id="introLogo" src="https://vxutzcrwqbnkcwxtdphy.supabase.co/storage/v1/object/public/Logo/logo.png" class="welcome-logo" alt="Logo">
+      <h2 class="welcome-title">ยินดีต้อนรับบอส!</h2>
+      <p class="welcome-subtitle">กำลังเตรียมพร้อมระบบและยอดขายวันนี้...</p>
+      <div class="loading-bar-container">
+        <div id="introLoadingBar" class="loading-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboardSec" class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>Dashboard</h3>
+    </div>
+    <div style="margin-top:18px; display:flex; flex-direction:column; gap:20px;">
+      <div style="background:#fff3e6; padding:18px; border-radius:10px; font-size:22px; font-weight:700; text-align:center; color:#ff6600;">
+        💰 ยอดขายวันนี้: <span id="todaySales">0</span> บาท
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap: wrap;">
+        <select id="dashRangeType" class="input" style="width:140px; margin:0;" onchange="applyRangeType()">
+          <option value="today">วันนี้</option>
+          <option value="7days">7 วันย้อนหลัง</option>
+          <option value="month">เดือนนี้</option>
+          <option value="year">ปีนี้</option>
+        </select>
+        <input type="date" id="dashFrom" class="input" style="width:140px; margin:0;">
+        <input type="date" id="dashTo" class="input" style="width:140px; margin:0;">
+        <button class="btn btn-neutral" onclick="loadDashboard()">ค้นหา</button>
+      </div>
+      <div style="background:white; padding:20px; border-radius:12px;">
+        <canvas id="salesChart" height="100"></canvas>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 340px; gap:20px;">
+        <div>
+          <h4 style="margin-top:18px;">5 เมนูขายดีที่สุด</h4>
+          <table id="topMenusTable">
+            <thead><tr><th>เมนู</th><th>จำนวน</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div>
+          <h4 style="margin-top:18px;">สรุปข้อมูล</h4>
+          <div id="dashboardSummary" style="background:#fff;padding:15px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+            <p>ยอดขายรวม: <strong id="sumTotal" style="color:var(--accent);">0</strong> บาท</p>
+            <p>บ้าน/โต๊ะ สั่งบ่อยสุด: <strong id="topHouse">-</strong></p>
+            <p>คีย์เวิร์ดขายดี (เนื้อสัตว์): <strong id="topMeat">-</strong></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="orderSec" class="section">
+    <h3>รายการออเดอร์</h3>
+    <div style="margin:10px 0; display:flex; align-items:center; gap:10px;">
+      <label class="switch">
+        <input type="checkbox" id="showAllOrdersSwitch">
+        <span class="slider"></span>
+      </label>
+      <span id="showAllOrdersText">แสดงเฉพาะออเดอร์วันนี้</span>
+      <button class="btn btn-neutral" style="margin-left:auto;" onclick="rerunAllQueue()">🔄 จัดคิวใหม่ (หากคิวรวน)</button>
+    </div>
+    <div style="overflow-x: auto;">
+      <table> 
+        <thead>
+          <tr>
+            <th>ID</th><th>บ้านเลขที่</th><th>คิว</th><th>รายการ</th><th>รวม</th><th>สถานะ</th><th>การชำระเงิน</th><th>เวลา</th><th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="orderTable"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="printReceiptArea" style="display: none;"></div>
+
+  <div id="menuSec" class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>จัดการเมนู</h3>
+      <button class="btn btn-add" onclick="openMenuModal()">+ เพิ่มเมนู</button>
+    </div>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead><tr><th>ID</th><th>ชื่อ</th><th>ราคา</th><th>หมวด</th><th>รูป</th><th>แสดงผล</th><th>จัดการ</th></tr></thead>
+        <tbody id="menuTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="optSec" class="section">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>ตัวเลือก (Options)</h3>
+      <button class="btn btn-add" onclick="openOptModal()">+ เพิ่มตัวเลือก</button>
+    </div>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead><tr><th>ID</th><th>ประเภท</th><th>ชื่อ</th><th>ราคา</th><th>แสดงผล</th><th>จัดการ</th></tr></thead>
+        <tbody id="optTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="settingsSec" class="section">
+    <h3>ตั้งค่าร้าน</h3>
+    
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h3 style="margin:0;">สถานะร้าน</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <label class="switch">
+            <input type="checkbox" id="shopOpenSwitch">
+            <span class="slider"></span>
+          </label>
+          <span id="shopStatusText" style="font-weight:bold; font-size:18px;"></span>
+        </div>
+      </div>
+      
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:15px; padding-top:15px; border-top:1px solid #eee;">
+        <div>
+          <h4 style="margin:0; color:#dc3545;">🔒 ล็อคปิดร้านแบบไม่มีกำหนด</h4>
+          <small style="color:#888;">เมื่อเปิดใช้อันนี้ ร้านจะปิดตลอดเวลาและระบบ Auto จะหยุดทำงาน</small>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <label class="switch">
+            <input type="checkbox" id="shopLockSwitch">
+            <span class="slider" style="background:#ccc;"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>ข้อมูลร้านทั่วไป</h4>
+      <label>ชื่อร้าน</label>
+      <input id="storeName" class="input" placeholder="ชื่อร้าน">
+      <label>Concept ร้าน</label>
+      <textarea id="storeConcept" class="input" placeholder="ข้อความอธิบาย/คอนเซปต์ร้าน" style="height:80px;"></textarea>
+      <label>Line ID</label>
+      <input id="storeLine" class="input" placeholder="Line ID">
+      
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+        <div>
+          <label>เวลาเปิดร้าน</label>
+          <input id="storeOpen" type="time" class="input">
+        </div>
+        <div>
+          <label>เวลาปิดร้าน</label>
+          <input id="storeClose" type="time" class="input">
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:15px;">
+        <div>
+          <label>โลโก้ร้าน</label>
+          <input id="storeLogo" type="file" class="input" style="padding:8px;" onchange="previewLogo(event)">
+          <img id="logoPreview" style="max-height:100px; margin-top:5px; border-radius:10px;">
+        </div>
+        <div>
+          <label>ภาพพื้นหลังร้าน (BG)</label>
+          <input id="storeBG" type="file" class="input" style="padding:8px;" onchange="previewBG(event)">
+          <img id="bgPreview" style="max-height:100px; margin-top:5px; border-radius:10px; object-fit:cover;">
+        </div>
+      </div>
+
+      <button class="btn btn-add" style="width:100%; padding:12px; margin-top:20px; font-size:16px;" onclick="saveStoreSettings()">💾 บันทึกข้อมูลร้าน</button>
+    </div>
+
+    <div class="card">
+      <h4>QR Code ชำระเงิน</h4>
+      <input id="paymentQR" type="file" class="input" style="padding:8px;" onchange="previewQR(event)">
+      <img id="qrPreview" style="max-height:150px; margin-top:10px; border-radius:10px;">
+      <button class="btn btn-add" style="width:100%; padding:12px; margin-top:15px; font-size:16px;" onclick="saveQR()">💰 บันทึก QR Code</button>
+    </div>
+  </div>
+
+</main> <input type="file" id="hiddenCameraBtn" accept="image/*" capture="environment" style="display:none;" onchange="handleDeliveryUpload(event)">
+<input type="file" id="hiddenFileBtn" accept="image/*" style="display:none;" onchange="handleDeliveryUpload(event)">
+
+<div id="menuModal" class="modal-bg">
+  <div class="modal">
+    <h3 style="margin-top:0;">จัดการเมนู</h3>
+    <div class="modal-content">
+      <div>
+        <input id="mName" placeholder="ชื่อเมนู">
+        <input id="mPrice" type="number" placeholder="ราคา">
+        <input id="mCat" placeholder="หมวดหมู่ (เช่น อาหารจานเดียว, ยำ)">
+        <input id="mImage" type="file" onchange="handleImagePreview(event)">
+        <div id="menuOptionGroupList" style="max-height: 300px; overflow-y:auto; padding-right:5px;"></div>
+      </div>
+      <div>
+        <img id="previewImg" class="preview">
+      </div>
+    </div>
+    <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-del" onclick="closeMenuModal()">ยกเลิก</button>
+      <button class="btn btn-add" onclick="saveMenu()">บันทึกข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<div id="optModal" class="modal-bg">
+  <div class="modal" style="width:400px; max-width:90vw;">
+    <h3 style="margin-top:0;">จัดการตัวเลือก</h3>
+    <input id="oType" placeholder="ประเภท (เช่น: ขนาด, เครื่องดื่ม, ท็อปปิ้ง)">
+    <input id="oName" placeholder="ชื่อตัวเลือก (เช่น: ใหญ่, ไข่ดาว)">
+    <input id="oPrice" type="number" placeholder="ราคาบวกเพิ่ม (0 ถ้าฟรี)">
+    <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-del" onclick="closeOptModal()">ยกเลิก</button>
+      <button class="btn btn-add" onclick="saveOption()">บันทึกตัวเลือก</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.0/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+/* ---------------- 1. ตั้งค่า Supabase ---------------- */
+const supabaseUrl = "https://vxutzcrwqbnkcwxtdphy.supabase.co";
+const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4dXR6Y3J3cWJua2N3eHRkcGh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NzkzNDQsImV4cCI6MjA3NTA1NTM0NH0.zwbcu_4eGAiRTaX7QBwgrJhWgCda58FW-boeJM-ZlKg";
+const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+/* ---------------- 2. ตัวแปร State (Global Variables) ---------------- */
+let editingMenuId = null;
+let editingOptId = null;
+let showAllOrders = false;
+let salesChart = null;
+let realtimeReloadTimer = null;
+let channelRef = null;
+let lastTimeCheck = ""; // สำหรับเช็ค Auto Timer
+window.optionMap = {}; 
+const ACTIVE_STATUS = ['รอรับออเดอร์', 'รับออเดอร์', 'กำลังทำอาหาร', 'กำลังจัดส่ง'];
+
+let currentMenuImageUrl = ""; // เก็บ URL รูปเมนูเดิม ป้องกันการเซฟ URL หน้า Admin.html
+
+// ฟังก์ชันคืนช่วงเวลา 00:00:00 - 23:59:59 ของวันนี้ตามเวลาเครื่อง (ไทย) ในรูปแบบ ISO
+function getTodayRangeISO() {
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const end = new Date(); end.setHours(23, 59, 59, 999);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+// แปลงวันที่เป็น YYYY-MM-DD ตามเวลาท้องถิ่น (ไม่เพี้ยนช่วง 00:00 - 06:59 น.)
+function toLocalDateStr(dateInput = new Date()) {
+  const d = new Date(dateInput);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/* ---------------- 3. การเริ่มต้นระบบ (Initialization) ---------------- */
+async function initAdmin() {
+  try {
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    
+    if (sessionError || !session) {
+      await supabaseClient.auth.signOut(); 
+      alert("⚠️ เซสชันหมดอายุ หรือยังไม่ได้ล็อกอินเข้าสู่ระบบ \nระบบรักษาความปลอดภัยทำงาน กรุณาล็อกอินใหม่ครับ");
+      window.location.href = "index.html"; 
+      return; 
+    }
+
+    const role = session.user?.app_metadata?.role || session.user?.user_metadata?.role;
+    if (role !== "admin") {
+      alert("⛔ คุณไม่มีสิทธิ์เข้าใช้งานหน้า Admin ครับ");
+      window.location.href = "index.html";
+      return;
+    }
+
+    document.getElementById("todayDate").innerText = new Date().toLocaleDateString("th-TH");
+    await loadOptionMap(); 
+    
+    // 1. เปิดหน้าต้อนรับ (Welcome Intro)
+    switchTab("welcomeIntroSec");
+
+    // 2. โหลดข้อมูลเบื้องหลังขนานไปพร้อมแอนิเมชัน
+    await Promise.all([ loadBrandUI(), loadShopStatus(), loadMenus(), loadOptions(), loadStoreSettings() ]);
+    bindShopSwitch();
+    bindShowAllOrdersSwitch();
+    subscribeRealtime();
+
+    // 3. เมื่อหลอดวิ่งเสร็จ (2.5 วินาที) ค่อยๆ เฟดหน้าต้อนรับออก แล้วเปิด Dashboard
+    setTimeout(() => {
+      const introSec = document.getElementById("welcomeIntroSec");
+      if(introSec) {
+        introSec.style.transition = "opacity 0.5s ease";
+        introSec.style.opacity = "0"; 
+        setTimeout(() => {
+          introSec.style.display = "none";
+          setActiveTab("tab-dashboard");
+          switchTab("dashboardSec"); 
+        }, 500);
+      } else {
+        setActiveTab("tab-dashboard");
+        switchTab("dashboardSec");
+      }
+    }, 2500);
+
+  } catch (err) {
+    console.error("Init Admin Error:", err);
+  }
+}
+
+/* ---------------- 4. ระบบจัดการแท็บ (UI Navigation) ---------------- */
+function setActiveTab(tabId){
+  document.querySelectorAll(".sidebar-menu a").forEach(a=>a.classList.remove("active"));
+  const el = document.getElementById(tabId);
+  if(el) el.classList.add("active");
+}
+
+function switchTab(tabId){
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  const el = document.getElementById(tabId);
+  if(el) el.classList.add("active");
+
+  const titles = { 'dashboardSec': 'Dashboard', 'orderSec': 'รายการออเดอร์', 'menuSec': 'จัดการเมนู', 'optSec': 'ตัวเลือกสินค้า', 'settingsSec': 'ตั้งค่าร้าน' };
+  document.getElementById("pageTitle").innerText = titles[tabId] || 'Admin Panel';
+  setActiveTab("tab-" + tabId.replace('Sec',''));
+
+  if(tabId === 'orderSec') loadOrders();
+  if(tabId === 'menuSec') loadMenus();
+  if(tabId === 'optSec') loadOptions();
+  if(tabId === 'settingsSec') loadStoreSettings();
+  if(tabId === 'dashboardSec') {
+    const to = new Date();
+    const from = new Date(to.getFullYear(), to.getMonth(), to.getDate()-6);
+    document.getElementById('dashFrom').value = toLocalDateStr(from);
+    document.getElementById('dashTo').value = toLocalDateStr(to);
+    loadDashboard();
+  }
+}
+
+/* ---------------- 5. ระบบออเดอร์และคิว (Order Management) ---------------- */
+async function loadOptionMap() {
+  const { data, error } = await supabaseClient.from("options").select("id, name, price");
+  if (error) return console.error("Load options failed:", error);
+  window.optionMap = {};
+  (data || []).forEach(o => {
+    window.optionMap[o.id] = { name: o.name, price: Number(o.price || 0) };
+    window.optionMap[String(o.id)] = { name: o.name, price: Number(o.price || 0) };
+  });
+}
+
+function bindShowAllOrdersSwitch(){
+  const sw = document.getElementById("showAllOrdersSwitch");
+  const text = document.getElementById("showAllOrdersText");
+  if(!sw || !text) return;
+  sw.addEventListener("change", ()=>{
+    showAllOrders = sw.checked;
+    text.textContent = showAllOrders ? "แสดงออเดอร์ทั้งหมด" : "แสดงเฉพาะออเดอร์วันนี้";
+    loadOrders();
+  });
+}
+
+async function loadOrders() {
+  try {
+    let query = supabaseClient.from("orders").select("*").order("id", { ascending: false });
+
+    if (!showAllOrders) {
+      const { start, end } = getTodayRangeISO();
+      query = query.gte("created_at", start).lte("created_at", end);
+    } else {
+      query = query.limit(1000);
+    }
+
+    let { data: orders, error } = await query;
+    if (error) throw error;
+    orders = orders || [];
+
+    if (window.processingOrders) {
+      orders.forEach(o => {
+        if (window.processingOrders[o.id]) {
+          o.status = window.processingOrders[o.id];
+        }
+      });
+    }
+
+    const needsQueue = orders.some(o => (!o.queue_number || o.queue_number === 0) && ACTIVE_STATUS.includes(o.status));
+    if (needsQueue) {
+      const { error: rpcErr } = await supabaseClient.rpc('rerun_all_queue');
+      if (!rpcErr) return await loadOrders();
+    }
+
+    renderOrders(orders);
+  } catch (e) { console.error("loadOrders error", e); }
+}
+
+function parseOrderItems(itemsRaw) {
+  if (!itemsRaw) return [];
+  let items = Array.isArray(itemsRaw) ? itemsRaw : JSON.parse(itemsRaw || "[]");
+  return items.map(it => {
+    const options = Array.isArray(it.options) ? it.options.map(o => {
+      const optFromMap = window.optionMap[o.id];
+      if (optFromMap) return { name: optFromMap.name, price: optFromMap.price };
+      if (o.name) return { name: o.name, price: Number(o.price) || 0 };
+      return { name: "(ตัวเลือกถูกลบแล้ว)", price: 0 };
+    }) : [];
+    return { qty: it.qty || 1, food: it.food || "ไม่พบชื่อเมนู", note: it.note || "", price: Number(it.price || 0), options };
+  });
+}
+
+function escapeHtml(text) {
+  if (typeof text !== "string") return text;
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+function isSafeUrl(url) {
+  try { const u = new URL(url, window.location.origin); return u.protocol === 'http:' || u.protocol === 'https:'; } 
+  catch (e) { return false; }
+}
+
+function renderOrders(data) {
+  const tbody = document.getElementById("orderTable");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  data.forEach(o => {
+    const tr = document.createElement("tr");
+    tr.id = `order-row-${o.id}`;
+    
+    // 🛑 1. ตรวจสอบว่าเป็นออเดอร์ที่ถูกยกเลิกหรือไม่
+    const isCanceled = o.status === "ยกเลิก";
+    
+    // 🛑 2. ถ้าถูกยกเลิก ให้ปรับแถบเป็นสีเทาจางและไม่ให้คลิกปุ่มอื่นๆ ผิดพลาด
+    if (isCanceled) {
+      tr.style.opacity = "0.55";
+      tr.style.background = "#f4f4f4";
+    }
+
+    const queueTxt = o.status === "ส่งแล้ว" || isCanceled ? "-" : (o.queue_number || "-");
+    const items = parseOrderItems(o.items);
+    
+    const itemsHtml = items.map(it => {
+      let optTotal = 0;
+      const opts = it.options.length ? it.options.map(opt => {
+        optTotal += opt.price;
+        return `<div>- ${escapeHtml(opt.name)} ${opt.price > 0 ? `<span style="color:red;">+${opt.price}</span>` : ""}</div>`;
+      }).join("") : `<div>- ธรรมดา</div>`;
+      
+      const note = it.note ? `<div style="font-size:11px;color:orange;">📝 ${escapeHtml(it.note)}</div>` : "";
+      const itemTotal = (it.price + optTotal) * it.qty;
+      return `<div style="margin-bottom:8px; border-bottom:1px solid #f0f0f0; padding-bottom:6px;"><div style="font-weight:bold;">${it.qty} × ${escapeHtml(it.food)}</div><div style="font-size:12px;color:#555;margin-left:12px;">${opts}</div>${note}<div style="font-size:12px;color:#222;margin-left:12px;">รวม: <b>${itemTotal.toLocaleString()}</b> บาท</div></div>`;
+    }).join("") || "<div style='color:#777'>ไม่มีรายการ</div>";
+
+    let payHtml = "-";
+    if (o.payment_method === "QR" && o.payment_slip && isSafeUrl(o.payment_slip)) {
+      const isPending = o.status === "รอตรวจสอบ" || o.status === "รอการตรวจสอบ";
+      payHtml = `<button class="btn btn-neutral" style="${isPending ? 'background:#dc3545; color:white; animation: pulse 1s infinite alternate;' : ''}" onclick="viewSlip('${o.payment_slip}', ${o.id}, '${o.status}')">ดูสลิป ${isPending ? '(รอตรวจ)' : ''}</button>`;
+    } else if (o.payment_method === "เงินสด") {
+      const paid = Number(o.cash_paid || 0); const change = Number(o.cash_change || 0);
+      payHtml = `<div>เงินสด</div>${paid>0 ? `<div style="font-size:11px;color:#555;">รับ: ${paid.toLocaleString()}</div><div style="font-size:11px;color:red;">ทอน: ${change.toLocaleString()}</div>` : ""}`;
+    }
+
+    const timeStr = o.created_at ? new Date(o.created_at).toLocaleString("th-TH") : "-";
+    
+    let isDone = o.status === "ส่งแล้ว" || !!o.delivery_image;
+    let currentStatus = isDone ? "ส่งแล้ว" : o.status;
+
+    let actionHtml = "";
+
+    // 🛑 3. อัปเดตส่วนแสดงผลปุ่มจัดการ ให้รองรับสถานะ "ยกเลิก"
+    if (isCanceled) {
+      actionHtml = `<div style="color:#dc3545; font-weight:bold; text-align:center; padding:15px 0; font-size:16px;">🚫 ออเดอร์ถูกยกเลิก</div>`;
+    }
+    else if (isDone) {
+      if (o.status !== "ส่งแล้ว") {
+        supabaseClient.from('orders').update({status: 'ส่งแล้ว', queue_number: null}).eq('id', o.id)
+  .then(({ error }) => { if (error) console.error("Auto-close order error:", error); });
+      }
+      actionHtml = `
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${o.delivery_image ? `<a href="${o.delivery_image}" target="_blank" class="btn btn-neutral" style="background:#17a2b8; text-align:center; text-decoration:none; padding:10px;">🔍 ดูรูปหลักฐาน</a>` : `<span style="color:#28a745; font-weight:bold; text-align:center; padding:10px 0;">✅ ปิดงานแล้ว</span>`}
+        </div>
+      `;
+    } 
+    else if (currentStatus === "รอตรวจสอบ" || currentStatus === "รอการตรวจสอบ") {
+      actionHtml = `<div style="color:#dc3545; font-weight:bold; text-align:center; padding:10px 0;">👆 กรุณาตรวจสลิป</div>`;
+    } 
+    else if (currentStatus === "กำลังจัดส่ง") {
+      actionHtml = `
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button class="btn btn-add" style="background:#17a2b8;" onclick="uploadDeliveryPhoto(${o.id}, true)">📸 ถ่ายรูปจัดส่ง</button>
+          <button class="btn btn-neutral" style="background:#6c757d;" onclick="uploadDeliveryPhoto(${o.id}, false)">📁 อัปโหลดรูป</button>
+          <button class="btn btn-del" style="background:#28a745;" onclick="updateStatus(${o.id}, 'ส่งแล้ว')">✅ ปิดงาน (ไม่แนบรูป)</button>
+        </div>
+      `;
+    } 
+    else {
+      let btnHtml = "";
+      if (currentStatus === 'รอรับออเดอร์' || !currentStatus) {
+        btnHtml += `<button class="btn btn-neutral" onclick="updateStatus(${o.id}, 'รับออเดอร์')">รับออเดอร์</button>`;
+      }
+      if (currentStatus === 'รอรับออเดอร์' || currentStatus === 'รับออเดอร์' || !currentStatus) {
+        btnHtml += `<button class="btn btn-edit" onclick="updateStatus(${o.id}, 'กำลังทำอาหาร')">เริ่มทำอาหาร</button>`;
+      }
+      if (currentStatus !== 'กำลังจัดส่ง' && currentStatus !== 'ส่งแล้ว') {
+         btnHtml += `<button class="btn btn-add" style="background:#ff8800;" onclick="updateStatus(${o.id}, 'กำลังจัดส่ง')">จัดส่ง</button>`;
+      }
+      actionHtml = `<div style="display:flex; flex-direction:column; gap:5px;">${btnHtml}</div>`;
+    }
+
+    // ⭐ ปุ่มลบ (Delete) ยังคงมีไว้เสมอเผื่อแอดมินต้องการลบรายการยกเลิกทิ้งถาวร
+    actionHtml += `
+      <div style="margin-top: 8px; display:flex; flex-direction:column; gap:5px;">
+        <button class="btn" style="background:#6610f2; width:100%; padding:10px;" onclick="printOrder(${o.id})">🖨️ พิมพ์ใบเสร็จ</button>
+        <button class="btn btn-del" style="width:100%; padding:10px; font-weight:bold;" onclick="deleteItem('orders', ${o.id})">🗑️ ลบออเดอร์</button>
+      </div>
+    `;
+
+    tr.innerHTML = `
+      <td data-label="ID ออเดอร์">${o.id}</td>
+      <td data-label="บ้านเลขที่ / โต๊ะ"><b>${escapeHtml(o.house || "-")}</b></td>
+      <td data-label="คิวที่" style="color:var(--accent); font-weight:bold; font-size:16px;">${queueTxt}</td>
+      <td data-label="รายการ" style="min-width:240px;">${itemsHtml}</td>
+      <td data-label="ยอดรวม (บาท)" style="font-weight:bold; font-size:16px; color:#28a745;">${Number(o.total || 0).toLocaleString()}</td>
+      <td data-label="สถานะ" id="order-status-${o.id}">
+        <b style="${isCanceled ? 'color:#dc3545;' : ''}">${currentStatus || "-"}</b>
+      </td>
+      <td data-label="การชำระเงิน">${payHtml}</td>
+      <td data-label="เวลาสั่ง">${timeStr}</td>
+      <td data-label="จัดการ" id="order-action-${o.id}" style="white-space:nowrap;">${actionHtml}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function printOrder(orderId) {
+  // 1. ค้นหาข้อมูลออเดอร์จากปุ่ม หรือดึงจาก Database อีกครั้ง
+  // ในที่นี้ผมสมมติว่าคุณมีข้อมูลออเดอร์อยู่ในมือแล้ว (เช่น จากตัวแปรที่ใช้ render ตาราง)
+  // เพื่อให้ง่าย ผมจะดึงข้อมูลจาก Supabase ใหม่เฉพาะออเดอร์นั้นครับ
+  
+  supabaseClient.from('orders').select('*').eq('id', orderId).single().then(({ data: o }) => {
+    if (!o) return alert("ไม่พบข้อมูลออเดอร์");
+
+    const items = parseOrderItems(o.items); 
+    let itemsHtml = "";
+    
+    // ⭐ [อัปเดต] ดึงราคาตัวเลือกมาแสดงและบวกเงินให้ถูกต้อง
+    items.forEach(it => {
+      let optTotal = 0;
+      
+      // 1. ดึงชื่อตัวเลือกและราคาบวกเพิ่มมาต่อกัน
+      let optTxt = it.options.map(opt => {
+      optTotal += Number(opt.price || 0);
+      return `- ${escapeHtml(opt.name)} ${opt.price > 0 ? `(+${opt.price})` : ""}`;
+      }).join("<br>"); // ใช้ <br> ตัดบรรทัดให้อ่านง่าย
+      
+      // 2. คำนวณราคารวม (ราคาอาหาร + ราคาตัวเลือกทั้งหมด) * จำนวนจาน
+      const itemTotal = (Number(it.price || 0) + optTotal) * it.qty;
+
+      itemsHtml += `
+        <div class="receipt-item" style="align-items: flex-start;">
+          <div style="width: 75%;">
+            <b>${it.qty}x ${it.food}</b>
+            ${optTxt ? `<div style="font-size: 13px; color: #444; margin-left: 15px; margin-top: 2px;">${optTxt}</div>` : ""}
+            ${it.note ? `<div style="font-size: 12px; font-style: italic; color: #555; margin-left: 15px; margin-top: 2px;">* ${it.note}</div>` : ""}
+          </div>
+          <div style="width: 25%; text-align: right; font-weight: bold;">
+            ${itemTotal.toLocaleString()}
+          </div>
+        </div>
+      `;
+    });
+
+    // 2. สร้างโครงสร้างใบเสร็จ
+    const receiptHtml = `
+      <div class="receipt-box">
+        <div class="receipt-header">
+          <img src="${document.getElementById('brandLogo').src}" 
+            style="width: 45mm; height: auto; filter: grayscale(100%) contrast(1.5); margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto;">
+          
+          <h3 style="margin: 0; font-size: 16px;">${document.getElementById('brandTitle').innerText}</h3>
+          <div style="font-size: 13px; font-weight: bold;">ออเดอร์ #${o.id}</div>
+          <div style="margin-top: 3px;">บ้าน: ${o.house || "-"} | คิว: ${o.queue_number || "-"}</div>
+          <div style="font-size: 10px; color: #555;">${new Date(o.created_at).toLocaleString('th-TH')}</div>
+        </div>
+        <div class="receipt-body" style="margin-top: 10px;">
+          ${itemsHtml}
+        </div>
+        <div class="receipt-total" style="font-size: 15px; border-top: 1px dashed #000; padding-top: 5px; margin-top: 10px;">
+          <b>ยอดรวม: ${Number(o.total).toLocaleString()} บาท</b>
+        </div>
+        <div class="receipt-footer" style="margin-top: 15px; text-align: center; font-size: 11px;">
+          *** ขอบคุณที่อุดหนุนครับ ***<br>
+          (โปรดเก็บใบเสร็จเพื่อตรวจสอบรายการ)
+        </div>
+      </div>
+    `;
+
+    // 3. ยัดใส่พื้นที่พิมพ์และสั่งพิมพ์
+    const printArea = document.getElementById("printReceiptArea");
+    printArea.innerHTML = receiptHtml;
+    setTimeout(() => {
+    window.print(); // สั่งพิมพ์
+    }, 500);
+  });
+}
+
+async function rerunAllQueue() {
+  try {
+    const { error } = await supabaseClient.rpc('rerun_all_queue');
+    if (error) throw error;
+    await loadOrders();
+    alert("จัดคิวใหม่เรียบร้อยครับ");
+  } catch (e) { console.error(e); alert("ไม่สามารถจัดคิวใหม่ได้"); }
+}
+
+async function updateStatus(orderId, newStatus) {
+  try {
+    // ⭐ ส่วนที่จัดการกรณีสถานะเป็น "ยกเลิก" (คงโครงสร้างเดิม)
+    if (newStatus === "ยกเลิก") {
+      const actionTd = document.getElementById(`order-action-${orderId}`);
+      const row = document.getElementById(`order-row-${orderId}`) || (actionTd ? actionTd.parentElement : null);
+      
+      if (row) {
+        row.style.opacity = "0.4"; 
+        row.style.pointerEvents = "none"; 
+      }
+
+      if (actionTd) {
+        actionTd.style.pointerEvents = "auto"; 
+        let secondsLeft = 20;
+        
+        actionTd.innerHTML = `
+          <div style="text-align:center; background:#fff; padding:5px; border-radius:6px; border:1px solid #dc3545;">
+            <span id="countdown-${orderId}" style="color:#dc3545; font-weight:bold; display:block; font-size:12px; margin-bottom:4px;">⏳ จะลบถาวรใน ${secondsLeft} วินาที</span>
+            <button class="btn" style="padding:2px 8px; font-size:11px; background:#6c757d; color:white; border-radius:4px; cursor:pointer;" onclick="undoCancellation(${orderId})">เลิกทำ (Undo)</button>
+          </div>
+        `;
+
+        const intervalId = setInterval(() => {
+          secondsLeft--;
+          const timerSpan = document.getElementById(`countdown-${orderId}`);
+          if (timerSpan) timerSpan.innerText = `⏳ จะลบถาวรใน ${secondsLeft} วินาที`;
+          if (secondsLeft <= 0) clearInterval(intervalId);
+        }, 1000);
+
+        const timeoutId = setTimeout(async () => {
+          clearInterval(intervalId);
+          try {
+            if (actionTd) actionTd.innerHTML = `<span style="color:#dc3545; font-size:12px; font-weight:bold;">กำลังลบข้อมูล...</span>`;
+            const { error: deleteError } = await supabaseClient.from('orders').delete().eq('id', orderId);
+            if (deleteError) throw deleteError;
+            await supabaseClient.rpc('rerun_all_queue');
+            if (row) row.remove();
+            delete window.cancelTimers[orderId];
+          } catch (err) {
+            console.error("Error deleting order:", err);
+            alert("เกิดข้อผิดพลาดในการลบออเดอร์จากระบบ");
+            loadOrders(); 
+          }
+        }, 20000);
+
+        window.cancelTimers[orderId] = { timeoutId, intervalId, row };
+      }
+      return; 
+    }
+
+    // 1. ล็อก UI ทันทีเพื่อป้องกันการกดซ้ำ และป้องกันปุ่มเด้ง
+    const actionTd = document.getElementById(`order-action-${orderId}`);
+    if (actionTd) actionTd.innerHTML = `<div style="text-align:center; color:#007bff; font-weight:bold;">กำลังอัปเดต...</div>`;
+    const statusTd = document.getElementById(`order-status-${orderId}`);
+    if (statusTd) statusTd.innerHTML = `<b style="color:#007bff">${newStatus}</b>`;
+
+    // ⭐ 2. จำสถานะใหม่ไว้ในเครื่องทันที ป้องกัน Realtime ดึงข้อมูลเก่ามาทับจนหน้าจอเด้งกลับ
+    window.processingOrders = window.processingOrders || {};
+    window.processingOrders[orderId] = newStatus;
+
+    // 3. รวบคำสั่ง Update
+    if (newStatus === "ส่งแล้ว") {
+      const { error } = await supabaseClient.from('orders').update({ status: newStatus, queue_number: null }).eq('id', orderId);
+      if (error) throw error;
+      await supabaseClient.rpc('rerun_all_queue');
+    } else {
+      const { error } = await supabaseClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+      if (error) throw error;
+    }
+
+    // 4. หน่วงเวลารอฐานข้อมูลนิ่ง (เคลียร์สถานะชั่วคราวออกแล้วโหลดคิวใหม่)
+    setTimeout(() => {
+      if (window.processingOrders) delete window.processingOrders[orderId];
+      scheduleOrdersReload(0); 
+    }, 1200);
+
+  } catch (err) { 
+    console.error(err); 
+    alert("อัปเดตสถานะไม่สำเร็จ"); 
+    if (window.processingOrders) delete window.processingOrders[orderId];
+    loadOrders(); 
+  }
+}
+
+/* ---------------- ระบบอัปโหลดหลักฐานการจัดส่ง ---------------- */
+let currentUploadOrderId = null; // ตัวแปรจำว่ากำลังอัปโหลดให้ออเดอร์ไหน
+
+function uploadDeliveryPhoto(id, useCamera) {
+  currentUploadOrderId = id; // จำ ID ออเดอร์ไว้
+  
+  // ไปเรียกปุ่มที่ซ่อนไว้แทนการสร้างใหม่
+  const hiddenBtn = useCamera ? document.getElementById("hiddenCameraBtn") : document.getElementById("hiddenFileBtn");
+  
+  // รีเซ็ตค่าเดิมทิ้งก่อน (เผื่อกดถ่ายรูปเดิมซ้ำ)
+  hiddenBtn.value = ""; 
+  
+  // สั่งคลิกปุ่มที่ซ่อนไว้
+  hiddenBtn.click();
+}
+
+async function handleDeliveryUpload(event) {
+  const file = event.target.files[0];
+  const id = currentUploadOrderId;
+  
+  if(!file || !id) return;
+  
+  const statusTd = document.getElementById(`order-status-${id}`);
+  if (statusTd) statusTd.innerHTML = `<span style="color:blue">กำลังอัปโหลด...</span>`;
+
+  const fileName = `delivery_${Date.now()}_${file.name}`.replace(/\s+/g,'_');
+  const { error } = await supabaseClient.storage.from("delivery-images").upload(fileName, file);
+  
+  if(error) {
+    alert("อัปโหลดหลักฐานไม่สำเร็จ: " + error.message);
+    scheduleOrdersReload(0); 
+  } else {
+    const { data } = supabaseClient.storage.from("delivery-images").getPublicUrl(fileName);
+    
+    // ⭐ อัปเดตทั้งรูปภาพ เปลี่ยนสถานะเป็น 'ส่งแล้ว' และลบคิวออกอัตโนมัติ
+    await supabaseClient.from("orders").update({ 
+      delivery_image: data.publicUrl,
+      status: "ส่งแล้ว",
+      queue_number: null
+    }).eq("id", id);
+    
+    // รันจัดคิวใหม่
+    await supabaseClient.rpc('rerun_all_queue'); 
+
+    alert("อัปโหลดหลักฐานสำเร็จ! ปิดงานเรียบร้อย");
+    scheduleOrdersReload(300);
+  }
+  
+  currentUploadOrderId = null; // คืนค่า
+}
+
+function viewSlip(url, orderId = null, currentStatus = null){
+  if(!isSafeUrl(url)) return alert("URL ไม่ปลอดภัย");
+  const bg = document.createElement("div"); bg.id = "__slip_bg";
+  bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;";
+  
+  let actionBtn = "";
+  // ถ้าสถานะเป็นรอตรวจสอบ ให้แสดงปุ่มอนุมัติสลิป
+  if ((currentStatus === "รอตรวจสอบ" || currentStatus === "รอการตรวจสอบ") && orderId) {
+    actionBtn = `<button class="btn btn-add" style="margin-right:10px; padding:10px 20px; font-size:16px;" onclick="updateStatus(${orderId}, 'รับออเดอร์'); document.getElementById('__slip_bg').remove();">✅ อนุมัติสลิป (รับออเดอร์)</button>`;
+  }
+
+  bg.innerHTML = `<div style="background:white;padding:20px;border-radius:12px;max-width:90vw;text-align:center;">
+    <h3 style="margin-top:0;">หลักฐานการโอนเงิน</h3>
+    <img src="${escapeHtml(url)}" style="max-width:100%;max-height:65vh;border-radius:8px;margin-bottom:15px;"><br>
+    <div style="display:flex; justify-content:center; gap:10px;">
+      ${actionBtn}
+      <button class="btn btn-del" style="padding:10px 20px; font-size:16px;" onclick="document.getElementById('__slip_bg').remove()">ปิดหน้าต่าง</button>
+    </div>
+  </div>`;
+  document.body.appendChild(bg);
+}
+
+/* ---------------- 6. Realtime System ---------------- */
+function scheduleOrdersReload(delay = 300) {
+  if (realtimeReloadTimer) clearTimeout(realtimeReloadTimer);
+  realtimeReloadTimer = setTimeout(() => { 
+    if(document.getElementById("orderSec").classList.contains("active")) loadOrders(); 
+    realtimeReloadTimer = null; 
+  }, delay);
+}
+
+function subscribeRealtime(){
+  if (channelRef) return;
+  channelRef = supabaseClient.channel("orders")
+    .on("postgres_changes", { event:"INSERT", schema:"public", table:"orders" }, payload => { playSound(); scheduleOrdersReload(500); })
+    .on("postgres_changes", { event:"UPDATE", schema:"public", table:"orders" }, payload => { scheduleOrdersReload(500); })
+    .subscribe();
+}
+
+/* ---------------- ระบบเสียงแจ้งเตือน (ปรับปรุงแก้บั๊กเสียงไม่พูด) ---------------- */
+// กระตุ้นให้เบราว์เซอร์เตรียมโหลดแพ็กเกจเสียงไว้ตั้งแต่เนิ่นๆ
+window.speechSynthesis.getVoices(); 
+
+function playSound() {
+  const bellSound = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+  
+  const playSequence = async () => {
+    try {
+      // เล่นกระดิ่งครั้งที่ 1
+      await bellSound.play();
+      
+      // รอ 0.6 วินาที แล้วเล่นกระดิ่งครั้งที่ 2
+      setTimeout(async () => {
+        bellSound.currentTime = 0; 
+        await bellSound.play();
+        
+        // รออีก 0.8 วินาที แล้วค่อยพูดข้อความ
+        setTimeout(() => {
+          // 1. ยกเลิกเสียงที่อาจจะค้างอยู่ในระบบทั้งหมด (แก้บั๊ก Chrome)
+          window.speechSynthesis.cancel();
+          
+          // 2. สร้างคำพูด
+          const message = new SpeechSynthesisUtterance("มีออเดอร์เข้ามาแล้ว");
+          message.lang = 'th-TH';
+          message.volume = 1.0; // เร่งเสียงดังสุด
+          
+          // 3. ค้นหาและบังคับใช้เสียง "ภาษาไทย" ที่ติดตั้งอยู่ในคอมพิวเตอร์/มือถือ
+          const voices = window.speechSynthesis.getVoices();
+          const thaiVoice = voices.find(v => v.lang.includes('th'));
+          if (thaiVoice) {
+            message.voice = thaiVoice;
+          }
+          
+          // 4. สั่งให้พูดออกมา
+          window.speechSynthesis.speak(message);
+          
+        }, 800);
+      }, 600);
+      
+    } catch (err) {
+      console.log("การเล่นเสียงถูกบล็อก: กรุณาคลิกที่พื้นที่ว่างบนหน้าเว็บ 1 ครั้งเพื่ออนุญาตให้มีเสียง");
+    }
+  };
+
+  playSequence();
+}
+
+/* ---------------- 7. จัดการเมนู (พร้อมจัดกลุ่ม) ---------------- */
+async function loadMenus(){
+  const { data, error } = await supabaseClient.from("menus").select("*").order("category").order("id");
+  if(error) return;
+  const tbody=document.getElementById("menuTable"); if(!tbody) return; tbody.innerHTML="";
+  
+  let currentCategory = null;
+  (data||[]).forEach(m=>{
+    const cat = m.category || "ไม่ระบุหมวดหมู่";
+    if (cat !== currentCategory) {
+      const groupRow = document.createElement("tr");
+      groupRow.innerHTML = `<td colspan="7" style="background:#fff3e6; color:#ff6600; font-weight:bold; text-align:left; padding:12px 15px; font-size:16px;">📁 หมวดหมู่: ${escapeHtml(cat)}</td>`;
+      tbody.appendChild(groupRow);
+      currentCategory = cat;
+    }
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${m.id}</td><td style="text-align:left; font-weight:bold;">${escapeHtml(m.name)}</td>
+      <td>${m.price}</td><td>${escapeHtml(cat)}</td>
+      <td>${m.image_url ? `<img src="${m.image_url}" style="max-height:40px; border-radius:5px;">` : "-"}</td>
+      <td><input type="checkbox" ${m.visible ? "checked" : ""} onchange="toggleVisible('menus',${m.id},this.checked)" style="width:20px;height:20px;"></td>
+      <td style="white-space:nowrap;"><button class="btn btn-edit" onclick="openMenuModal(${m.id})">แก้ไข</button> <button class="btn btn-del" onclick="deleteItem('menus',${m.id})">ลบ</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function openMenuModal(id=null){
+  editingMenuId = id;
+  currentMenuImageUrl = "";
+  document.getElementById("mImage").value = "";
+  document.getElementById("menuModal").style.display = "flex";
+  renderMenuOptionPanel(id);
+
+  if(id){
+    supabaseClient.from("menus").select("*").eq("id",id).single().then(({data})=>{
+      if(data){
+        document.getElementById("mName").value = data.name || "";
+        document.getElementById("mPrice").value = data.price || "";
+        document.getElementById("mCat").value = data.category || "";
+        currentMenuImageUrl = data.image_url || "";
+        const img = document.getElementById("previewImg");
+        if (currentMenuImageUrl) img.src = currentMenuImageUrl;
+        else img.removeAttribute("src");
+      }
+    });
+  } else {
+    document.getElementById("mName").value = "";
+    document.getElementById("mPrice").value = "";
+    document.getElementById("mCat").value = "";
+    document.getElementById("previewImg").removeAttribute("src");
+  }
+}
+function closeMenuModal(){ editingMenuId=null; document.getElementById("menuModal").style.display="none"; }
+
+async function saveMenu(){
+  const name = document.getElementById("mName").value.trim();
+  const price = Number(document.getElementById("mPrice").value);
+  const category = document.getElementById("mCat").value.trim();
+  const file = document.getElementById("mImage").files[0];
+  if(!name || isNaN(price)) return alert("กรุณากรอกชื่อและราคาให้ถูกต้อง");
+
+  let image_url = currentMenuImageUrl; // ใช้ URL เดิม ไม่ดึงจาก previewImg.src
+  if(file) {
+    const safeFileName = `img_${Date.now()}.${file.name.split('.').pop().toLowerCase()}`;
+    const { error: upErr } = await supabaseClient.storage.from("menu-images").upload(`public/${safeFileName}`, file);
+    if (upErr) return alert("อัปโหลดรูปไม่สำเร็จ: " + upErr.message);
+    image_url = supabaseClient.storage.from("menu-images").getPublicUrl(`public/${safeFileName}`).data.publicUrl;
+  }
+
+  let menuId = editingMenuId;
+  if(editingMenuId) {
+    const { error } = await supabaseClient.from("menus").update({ name, price, category, image_url }).eq("id", editingMenuId);
+    if (error) return alert("แก้ไขเมนูไม่สำเร็จ: " + error.message);
+  } else {
+    const { data, error } = await supabaseClient.from("menus").insert({ name, price, category, image_url, visible:true }).select().single();
+    if (error) return alert("เพิ่มเมนูไม่สำเร็จ: " + error.message);
+    menuId = data.id;
+  }
+  await saveMenuOptionGroups(menuId);
+  await saveMenuOptions(menuId, getSelectedOptions());
+  alert("บันทึกเมนูสำเร็จ!");
+  closeMenuModal();
+  loadMenus();
+}
+function handleImagePreview(e){ const f = e.target.files?.[0]; if(f) document.getElementById("previewImg").src = URL.createObjectURL(f); }
+
+/* ---------------- 8. จัดการตัวเลือก (พร้อมจัดกลุ่ม) ---------------- */
+async function loadOptions(){
+  // ดึงข้อมูลตัวเลือก พร้อมกับเชื่อมโยงตาราง option_groups เพื่อเอา id กลุ่มที่ชัวร์ที่สุดมาใช้
+  const { data, error } = await supabaseClient
+    .from("options")
+    .select("*, option_groups(id, name)")
+    .order("type")
+    .order("id");
+
+  if(error) {
+    console.error("Load Options Error:", error);
+    return;
+  }
+
+  const tbody = document.getElementById("optTable"); 
+  if(!tbody) return; 
+  tbody.innerHTML = "";
+
+  let currentType = null;
+  (data || []).forEach(o => {
+    const type = o.type || "ไม่ระบุประเภท";
+    // ดึง group_id จากตาราง options หรือจากตารางแม่ option_groups ให้ชัวร์ 100%
+    const realGroupId = o.group_id || (o.option_groups ? o.option_groups.id : null);
+
+    if (type !== currentType) {
+      const groupRow = document.createElement("tr");
+      groupRow.innerHTML = `
+        <td colspan="6" style="background:#f4f9ff; color:#0050b3; font-weight:bold; padding:12px 15px; font-size:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span>📌 ประเภท: ${escapeHtml(type)}</span>
+            ${realGroupId ? `<button class="btn btn-edit btn-rename-group" style="font-size:12px; padding:4px 10px;">✏️ เปลี่ยนชื่อประเภทนี้</button>` : ``}
+          </div>
+        </td>`;
+      const renameBtn = groupRow.querySelector(".btn-rename-group");
+      if (renameBtn) renameBtn.addEventListener("click", () => renameOptionGroup(realGroupId, type));
+      tbody.appendChild(groupRow);
+      currentType = type;
+    }
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${o.id}</td>
+      <td style="text-align:left">${escapeHtml(type)}</td>
+      <td style="text-align:left; font-weight:bold;">${escapeHtml(o.name)}</td>
+      <td>+${o.price}</td>
+      <td><input type="checkbox" ${o.visible ? "checked" : ""} onchange="toggleVisible('options',${o.id},this.checked)" style="width:20px;height:20px;"></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-edit" onclick="openOptModal(${o.id})">แก้ไข</button> 
+        <button class="btn btn-del" onclick="deleteItem('options',${o.id})">ลบ</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ประกาศตัวแปรช่วยจำค่าเดิม (วางไว้ด้านบนของฟังก์ชัน openOptModal)
+let editingOldGroupId = null;
+let editingOldType = "";
+
+function openOptModal(id=null){
+  editingOptId = id; 
+  editingOldGroupId = null;
+  editingOldType = "";
+  document.getElementById("optModal").style.display = "flex";
+
+  // ล้างค่าฟอร์ม
+  document.getElementById("oType").value = ""; 
+  document.getElementById("oName").value = ""; 
+  document.getElementById("oPrice").value = 0;
+  
+  if(id){
+    supabaseClient.from("options").select("*").eq("id",id).single().then(({data})=>{
+      if(data){ 
+        document.getElementById("oType").value = data.type || ""; 
+        document.getElementById("oName").value = data.name || ""; 
+        document.getElementById("oPrice").value = data.price || 0; 
+        
+        // จดจำค่าเดิมไว้ในตัวแปรระบบโดยตรง (ชัวร์ 100%)
+        editingOldGroupId = data.group_id;
+        editingOldType = data.type || "";
+      }
+    });
+  }
+}
+
+function closeOptModal(){ 
+  editingOptId = null; 
+  editingOldGroupId = null;
+  document.getElementById("optModal").style.display = "none"; 
+}
+
+async function saveOption(){
+  const type = document.getElementById("oType").value.trim(); 
+  const name = document.getElementById("oName").value.trim(); 
+  const price = Number(document.getElementById("oPrice").value);
+  
+  if(!type || !name) return alert("กรอกข้อมูลให้ครบครับ");
+
+  try {
+    let groupId = null;
+
+    // 1. ตรวจสอบว่าในตาราง option_groups มีชื่อประเภทนี้หรือยัง
+    const { data: foundGroup, error: findErr } = await supabaseClient
+      .from("option_groups")
+      .select("id")
+      .eq("name", type)
+      .maybeSingle();
+
+    if (findErr) throw findErr;
+    
+    if (foundGroup) {
+      // ถ้ามีอยู่แล้ว ใช้ ID เดิม
+      groupId = foundGroup.id;
+    } else { 
+      // ถ้ายังไม่มี ให้สร้างกลุ่มใหม่ใน option_groups ทันที
+      const { data: newGroup, error: insGroupErr } = await supabaseClient
+        .from("option_groups")
+        .insert({ name: type, visible: true })
+        .select()
+        .single(); 
+
+      if (insGroupErr) throw insGroupErr;
+      if (newGroup) groupId = newGroup.id; 
+    }
+
+    if (!groupId) {
+      throw new Error("ไม่สามารถระบุรหัสกลุ่มตัวเลือก (groupId) ได้");
+    }
+
+    // 2. ดำเนินการบันทึกข้อมูลลงตาราง options
+    if (editingOptId !== null && editingOptId !== undefined && editingOptId !== "") {
+      // โหมดแก้ไขตัวเลือกเดิม
+      const { error: updateErr } = await supabaseClient
+        .from("options")
+        .update({ 
+          type: type, 
+          name: name, 
+          price: price, 
+          group_id: groupId 
+        })
+        .eq("id", editingOptId);
+
+      if (updateErr) throw updateErr;
+    } else {
+      // โหมดเพิ่มตัวเลือกใหม่
+      const { error: insertErr } = await supabaseClient
+        .from("options")
+        .insert({ 
+          type: type, 
+          name: name, 
+          price: price, 
+          group_id: groupId, 
+          visible: true 
+        });
+
+      if (insertErr) throw insertErr;
+    }
+
+    alert("บันทึกตัวเลือกสำเร็จ!"); 
+    closeOptModal(); 
+    loadOptions(); 
+    loadOptionMap();
+
+  } catch (err) {
+    console.error("Save Option Error:", err);
+    alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล: " + (err.message || JSON.stringify(err)));
+  }
+}
+
+/* ---------------- 9. ระบบเชื่อมโยงเมนูกับตัวเลือก ---------------- */
+async function loadOptionGroups(){ const {data} = await supabaseClient.from("option_groups").select("id,name,visible").order("id"); return data||[]; }
+async function loadOptionsByGroup(gid){ const {data} = await supabaseClient.from("options").select("*").eq("group_id",gid).order("id"); return data||[]; }
+async function loadMenuSelectedGroups(mid){ const {data} = await supabaseClient.from("menu_option_groups").select("group_id").eq("menu_id",mid); return data?data.map(x=>x.group_id):[]; }
+async function loadMenuSelectedOptions(mid){ const {data} = await supabaseClient.from("menu_options").select("option_id").eq("menu_id",mid); return data?data.map(x=>x.option_id):[]; }
+
+async function renderMenuOptionPanel(menuId=null){
+  const groups = await loadOptionGroups(); 
+  const selectedGroups = menuId ? await loadMenuSelectedGroups(menuId) : []; 
+  const selectedOptions = menuId ? await loadMenuSelectedOptions(menuId) : [];
+  
+  const container = document.getElementById("menuOptionGroupList"); 
+  container.innerHTML = ""; 
+  
+  for (const g of groups) {
+    // โหลดรายการตัวเลือกที่อยู่ในกลุ่มนี้
+    const opts = await loadOptionsByGroup(g.id);
+    
+    // 🛑 หัวใจสำคัญอยู่ตรงนี้: ถ้ากลุ่มนี้ไม่มีตัวเลือกเหลืออยู่เลย ให้ข้ามไป (ไม่ต้องโชว์ในหน้าจอ)
+    if (!opts || opts.length === 0) continue; 
+
+    const groupDiv = document.createElement("div"); 
+    groupDiv.className = "opt-group"; 
+    groupDiv.dataset.groupId = g.id;
+    
+    const header = document.createElement("div"); 
+    header.className = "opt-header";
+    
+    const left = document.createElement("div"); 
+    left.className = "opt-header-left";
+    
+    const groupChk = document.createElement("input"); 
+    groupChk.type = "checkbox"; 
+    groupChk.className = "mog"; 
+    groupChk.value = g.id;
+    if (selectedGroups.includes(g.id)) groupChk.checked = true;
+    
+    const title = document.createElement("div"); 
+    title.textContent = g.name; 
+    title.className = "opt-title";
+    
+    left.appendChild(groupChk); 
+    left.appendChild(title);
+    
+    const arrow = document.createElement("div"); 
+    arrow.className = "opt-arrow"; 
+    arrow.textContent = "▾";
+    
+    header.appendChild(left); 
+    header.appendChild(arrow);
+    
+    const optionsBox = document.createElement("div"); 
+    optionsBox.className = "opt-options"; 
+    optionsBox.style.display = selectedGroups.includes(g.id) ? "block" : "none";
+    
+    header.addEventListener("click", (ev) => { 
+      if (ev.target === groupChk) return; 
+      const isOpen = optionsBox.style.display === "block"; 
+      optionsBox.style.display = isOpen ? "none" : "block"; 
+      arrow.style.transform = isOpen ? "rotate(0deg)" : "rotate(180deg)"; 
+      if(!isOpen) groupDiv.classList.add("active"); else groupDiv.classList.remove("active"); 
+    });
+    
+    groupChk.addEventListener("change", () => { 
+      optionsBox.style.display = groupChk.checked ? "block" : "none"; 
+      arrow.style.transform = groupChk.checked ? "rotate(180deg)" : "rotate(0deg)"; 
+    });
+    
+    opts.forEach(o => {
+      const row = document.createElement("div"); row.className = "opt-item";
+      const leftRow = document.createElement("label"); leftRow.style.cursor = "pointer";
+      const optChk = document.createElement("input"); optChk.type = "checkbox"; optChk.className = "optCheck mo"; optChk.value = o.id;
+      if (selectedOptions.includes(o.id)) optChk.checked = true;
+      const optName = document.createElement("span"); optName.textContent = o.name;
+      leftRow.appendChild(optChk); leftRow.appendChild(optName);
+      const priceSpan = document.createElement("span"); priceSpan.className = "opt-price"; priceSpan.textContent = (o.price > 0) ? `+฿${o.price}` : "";
+      row.appendChild(leftRow); row.appendChild(priceSpan); optionsBox.appendChild(row);
+    });
+    
+    groupDiv.appendChild(header); 
+    groupDiv.appendChild(optionsBox); 
+    container.appendChild(groupDiv);
+  }
+}
+
+// --- ฟังก์ชันเปลี่ยนชื่อประเภท (Option Group) ป้องกัน Error ชนิดข้อมูล ---
+async function renameOptionGroup(groupId, oldGroupName) {
+  // แปลง groupId ให้เป็นตัวเลข (Number) เสมอ เพื่อป้องกันปัญหา Type mismatch
+  const cleanGroupId = Number(groupId);
+  
+  if (!cleanGroupId || isNaN(cleanGroupId)) {
+    alert("เกิดข้อผิดพลาด: รหัสกลุ่มตัวเลือกไม่ถูกต้อง (Group ID เป็นค่าว่างหรือไม่ใช่ตัวเลข)");
+    return;
+  }
+
+  let newName = prompt(`เปลี่ยนชื่อประเภท "${oldGroupName}" เป็น:`, oldGroupName);
+  if (!newName) return;
+  newName = newName.trim();
+  
+  if (newName === oldGroupName) return;
+  if (!newName) return alert("ชื่อประเภทต้องไม่ว่างเปล่าครับ");
+
+  if (typeof supabaseClient === 'undefined') {
+    alert("ไม่พบการเชื่อมต่อ Supabase Client ในระบบครับ");
+    return;
+  }
+
+  try {
+    // 1. อัปเดตชื่อใหม่ในตาราง option_groups (ตารางแม่) โดยใช้ id ที่แปลงเป็นตัวเลขแล้ว
+    const { error: groupErr } = await supabaseClient
+      .from("option_groups")
+      .update({ name: newName })
+      .eq("id", cleanGroupId);
+
+    if (groupErr) throw groupErr;
+
+    // 2. อัปเดตชื่อ type ในตาราง options (ตารางลูก) ทุกตัวที่ใช้ group_id นี้
+    const { error: optErr } = await supabaseClient
+      .from("options")
+      .update({ type: newName })
+      .eq("group_id", cleanGroupId);
+
+    if (optErr) throw optErr;
+
+    alert(`เปลี่ยนชื่อประเภทเป็น "${newName}" เรียบร้อยแล้วครับ!`);
+    
+    // โหลดข้อมูลตัวเลือกใหม่เพื่ออัปเดตหน้าจอทันที
+    if (typeof loadOptions === 'function') {
+      loadOptions();
+    }
+  } catch (err) {
+    console.error("Rename Group Error:", err);
+    alert("เกิดข้อผิดพลาดในการเปลี่ยนชื่อประเภท: " + (err.message || JSON.stringify(err)));
+  }
+}
+
+async function saveMenuOptionGroups(menuId){ await supabaseClient.from('menu_option_groups').delete().eq('menu_id',menuId); const checks=[...document.querySelectorAll('.mog:checked')]; for(const c of checks){ await supabaseClient.from('menu_option_groups').insert({menu_id:menuId,group_id:Number(c.value)}); } }
+async function saveMenuOptions(menuId, optionIds){ await supabaseClient.from("menu_options").delete().eq("menu_id", menuId); if(!optionIds || optionIds.length === 0) return; const rows = optionIds.map(id => ({ menu_id: menuId, option_id: id })); await supabaseClient.from("menu_options").insert(rows); }
+function getSelectedOptions(){ const arr = []; document.querySelectorAll(".optCheck:checked").forEach(ch=>arr.push(Number(ch.value))); return arr; }
+
+/* ---------------- 10. ตั้งค่าร้านและ Auto-Timer ---------------- */
+function isWithinOpenTime(open, close) {
+  if (!open || !close) return true;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const [oh, om] = open.split(":").map(Number);
+  const [ch, cm] = close.split(":").map(Number);
+  const startMin = oh * 60 + om;
+  const endMin = ch * 60 + cm;
+  // กรณีเปิดข้ามเที่ยงคืน เช่น 18:00 - 02:00
+  if (endMin < startMin) return nowMin >= startMin || nowMin <= endMin;
+  return nowMin >= startMin && nowMin <= endMin;
+}
+
+// ประกาศตัวแปรเก็บ Timer ไว้ด้านนอก เพื่อป้องกันการรันซ้ำซ้อน
+let shopTimerInterval = null; 
+
+function startAutoShopTimer() {
+  // ล้าง Timer เก่าทิ้งก่อนเริ่มใหม่เสมอ (แก้บั๊ก Timer วิ่งซ้อนกัน)
+  if (shopTimerInterval) clearInterval(shopTimerInterval);
+
+  shopTimerInterval = setInterval(async () => {
+    const { data: store } = await supabaseClient.from("store_settings").select("open_time, close_time").eq("id", 1).single();
+    const { data: shop } = await supabaseClient.from("shop_settings").select("is_open, is_locked").eq("id", 1).maybeSingle();
+    
+    if (!store || !store.open_time || !store.close_time) return;
+    
+    // ⭐ ถ้าโดนล็อคอยู่ ให้หยุดการทำงานของ Timer ทันที (ไม่เปิด-ปิดอัตโนมัติ)
+    if (!shop || shop.is_locked) return;
+
+    const timeOk = isWithinOpenTime(store.open_time, store.close_time);
+    const sw = document.getElementById("shopOpenSwitch");
+
+    // ใช้เช็คช่วงเวลา (Range) แทนการเช็คนาทีเป๊ะๆ
+    if (timeOk && !shop.is_open) {
+      sw.checked = true; document.getElementById("shopStatusText").textContent = "🟢 เปิดร้าน";
+      await supabaseClient.from("shop_settings").update({ is_open: true }).eq("id", 1);
+      console.log("Auto-Opened Shop");
+    } else if (!timeOk && shop.is_open) {
+      sw.checked = false; document.getElementById("shopStatusText").textContent = "🔴 ปิดร้าน";
+      await supabaseClient.from("shop_settings").update({ is_open: false }).eq("id", 1);
+      console.log("Auto-Closed Shop");
+    }
+  }, 10000); 
+}
+
+async function loadBrandUI() {
+  const { data } = await supabaseClient.from("store_settings").select("*").eq("id", 1).single();
+  if (!data) return;
+  
+  document.getElementById("brandTitle").innerText = data.store_name || "Admin Panel";
+  if(data.logo_url) {
+    document.getElementById("brandLogo").src = data.logo_url;
+    // อัปเดตโลโก้ในหน้ากราฟิกต้อนรับด้วย
+    const introLogo = document.getElementById("introLogo");
+    if(introLogo) introLogo.src = data.logo_url;
+  }
+}
+
+async function loadShopStatus() {
+  const { data: store } = await supabaseClient.from("store_settings").select("open_time, close_time").eq("id", 1).single();
+  const { data: shop } = await supabaseClient.from("shop_settings").select("*").eq("id", 1).maybeSingle();
+  
+  let isOpen = shop ? shop.is_open : false;
+  let isLocked = shop && shop.is_locked ? true : false;
+
+  const swOpen = document.getElementById("shopOpenSwitch");
+  const swLock = document.getElementById("shopLockSwitch");
+
+  if (isLocked) {
+    // กรณีร้านถูกล็อค
+    isOpen = false;
+    swOpen.disabled = true; 
+    swLock.nextElementSibling.style.background = "#dc3545"; 
+  } else {
+    // กรณีร้านปกติ
+    swOpen.disabled = false;
+    swLock.nextElementSibling.style.background = "#ccc";
+    
+    // เช็คเวลาทันทีที่โหลดหน้าเว็บ
+    if (store && store.open_time && store.close_time) {
+      const timeOk = isWithinOpenTime(store.open_time, store.close_time);
+      if (timeOk && !isOpen) { 
+        isOpen = true; await supabaseClient.from("shop_settings").update({ is_open: true }).eq("id", 1); 
+      } else if (!timeOk && isOpen) { 
+        isOpen = false; await supabaseClient.from("shop_settings").update({ is_open: false }).eq("id", 1); 
+      }
+    }
+  }
+
+  // อัปเดตหน้าจอให้ตรงกับความเป็นจริง
+  swOpen.checked = isOpen;
+  swLock.checked = isLocked;
+  document.getElementById("shopStatusText").textContent = isOpen ? "🟢 เปิดร้าน" : "🔴 ปิดร้าน";
+  
+  startAutoShopTimer();
+}
+
+function bindShopSwitch() {
+  const swOpen = document.getElementById("shopOpenSwitch");
+  const swLock = document.getElementById("shopLockSwitch");
+
+  swOpen.onchange = async (e) => {
+    const isOpen = e.target.checked;
+    await supabaseClient.from("shop_settings").update({ is_open: isOpen }).eq("id", 1);
+    document.getElementById("shopStatusText").textContent = isOpen ? "🟢 เปิดร้าน" : "🔴 ปิดร้าน";
+  };
+
+  swLock.onchange = async (e) => {
+    const isLocked = e.target.checked;
+    e.target.nextElementSibling.style.background = isLocked ? "#dc3545" : "#ccc";
+    
+    if (isLocked) {
+      swOpen.checked = false;
+      swOpen.disabled = true;
+      document.getElementById("shopStatusText").textContent = "🔴 ปิดร้าน";
+      await supabaseClient.from("shop_settings").update({ is_open: false, is_locked: true }).eq("id", 1);
+      alert("🔒 ล็อคร้านสำเร็จ! ระบบจะไม่เปิดร้านอัตโนมัติจนกว่าจะปลดล็อค");
+    } else {
+      swOpen.disabled = false;
+      await supabaseClient.from("shop_settings").update({ is_locked: false }).eq("id", 1);
+      // โหลดการตั้งค่าและเวลาปกติต่อทันที
+      loadShopStatus();
+    }
+  };
+}
+
+async function loadStoreSettings() {
+  const { data } = await supabaseClient.from("store_settings").select("*").eq("id", 1).single();
+  if (!data) return;
+  document.getElementById("storeName").value = data.store_name || "";
+  document.getElementById("storeConcept").value = data.store_concept || "";
+  document.getElementById("storeLine").value = data.line_id || "";
+  document.getElementById("storeOpen").value = data.open_time || "";
+  document.getElementById("storeClose").value = data.close_time || "";
+  if (data.store_background) document.getElementById("bgPreview").src = data.store_background;
+  if (data.logo_url) document.getElementById("logoPreview").src = data.logo_url;
+  if (data.qr_url) document.getElementById("qrPreview").src = data.qr_url;
+}
+
+async function saveStoreSettings(){
+  const logoFile = document.getElementById("storeLogo").files[0];
+  const bgFile   = document.getElementById("storeBG").files[0];
+  let payload = {
+    store_name: document.getElementById("storeName").value.trim(),
+    store_concept: document.getElementById("storeConcept").value.trim(),
+    line_id: document.getElementById("storeLine").value.trim(),
+    open_time: document.getElementById("storeOpen").value.trim(),
+    close_time: document.getElementById("storeClose").value.trim(),
+  };
+  
+  document.getElementById("brandTitle").innerText = payload.store_name || "Admin Panel";
+  if (logoFile) { const url = await uploadGeneralFile(logoFile, "Logo", "logo.png"); if(url) payload.logo_url = url; }
+  if (bgFile) { const url = await uploadGeneralFile(bgFile, "other-image", "background.jpg"); if(url) payload.store_background = url; }
+
+  await supabaseClient.from("store_settings").update(payload).eq("id", 1);
+  alert("บันทึกข้อมูลร้านเรียบร้อย!"); loadBrandUI();
+}
+
+async function saveQR() {
+  const file = document.getElementById("paymentQR").files[0];
+  if (!file) return alert("กรุณาเลือกภาพ");
+  const url = await uploadGeneralFile(file, "payment-qr", "qr.png");
+  if (url) { await supabaseClient.from("store_settings").update({ qr_url: url }).eq("id", 1); alert("บันทึก QR สำเร็จ"); }
+}
+
+async function uploadGeneralFile(file, bucket, fileName) {
+  await supabaseClient.storage.from(bucket).remove([fileName]);
+  const { error } = await supabaseClient.storage.from(bucket).upload(fileName, file, { upsert: true });
+  if (error) return alert("อัปโหลดภาพไม่สำเร็จ");
+  return supabaseClient.storage.from(bucket).getPublicUrl(fileName).data.publicUrl + "?v=" + Date.now(); 
+}
+
+function previewLogo(e){ const f = e.target.files[0]; if(f) document.getElementById("logoPreview").src = URL.createObjectURL(f); }
+function previewBG(e){ const f = e.target.files[0]; if(f) document.getElementById("bgPreview").src = URL.createObjectURL(f); }
+function previewQR(e){ const f = e.target.files[0]; if(f) document.getElementById("qrPreview").src = URL.createObjectURL(f); }
+
+/* ---------------- 11. Dashboard ---------------- */
+function applyRangeType(){
+  const type = document.getElementById('dashRangeType').value;
+  const now = new Date(); let from, to;
+  if(type === "today"){ from = new Date(now.getFullYear(), now.getMonth(), now.getDate()); to = new Date(); }
+  else if(type === "7days"){ to = new Date(); from = new Date(); from.setDate(from.getDate() - 6); }
+  else if(type === "month"){ from = new Date(now.getFullYear(), now.getMonth(), 1); to = new Date(now.getFullYear(), now.getMonth() + 1, 0); }
+  else if(type === "year"){ from = new Date(now.getFullYear(), 0, 1); to = new Date(now.getFullYear(), 11, 31); }
+  else return;
+  document.getElementById('dashFrom').value = toLocalDateStr(from);
+  document.getElementById('dashTo').value = toLocalDateStr(to);
+  loadDashboard();
+}
+
+async function loadDashboard(){
+  const from = document.getElementById('dashFrom').value; const to = document.getElementById('dashTo').value;
+  if(!from || !to) return;
+  const fromISO = new Date(from + 'T00:00:00').toISOString(); const toISO = new Date(new Date(to + 'T23:59:59')).toISOString();
+  
+  const { data: orders } = await supabaseClient.from('orders').select('*').gte('created_at', fromISO).lte('created_at', toISO);
+  const ords = orders || [];
+
+  const salesByDay = {}; let totalSum = 0; let todayTotal = 0;
+  const menuCount = {}; const houseCount = {}; const meatCount = {};
+  const meatKw = ['หมู','ไก่','เนื้อ','ปลา','กุ้ง','กบ','เป็ด','ปลาหมึก','รวมมิตร'];
+  const todayKey = toLocalDateStr(new Date());
+
+  ords.forEach(o => {
+    if(o.status === "ยกเลิก") return; 
+    const dKey = o.created_at ? toLocalDateStr(o.created_at) : todayKey;
+    const total = Number(o.total) || 0;
+    salesByDay[dKey] = (salesByDay[dKey] || 0) + total;
+    totalSum += total;
+    if (dKey === todayKey) todayTotal += total;
+
+    let items = []; try{ items = Array.isArray(o.items) ? o.items : JSON.parse(o.items || "[]"); } catch(e){ items = []; }
+    items.forEach(it => {
+      const name = (it.food || '').trim(); const qty = Number(it.qty) || 1;
+      if (name) menuCount[name] = (menuCount[name] || 0) + qty;
+      const house = (o.house || '-').toString(); houseCount[house] = (houseCount[house] || 0) + qty;
+      for (const kw of meatKw) { if (name.indexOf(kw) !== -1) meatCount[kw] = (meatCount[kw] || 0) + qty; }
+    });
+  });
+
+  const labels = Object.keys(salesByDay).sort(); const chartData = labels.map(l => salesByDay[l] || 0);
+  renderSalesChart(labels, chartData);
+
+  document.getElementById("todaySales").innerText = todayTotal.toLocaleString();
+  document.getElementById('sumTotal').innerText = totalSum.toLocaleString();
+
+  const topMenus = Object.entries(menuCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const tbody = document.querySelector('#topMenusTable tbody'); tbody.innerHTML = '';
+  if (topMenus.length === 0) tbody.innerHTML = `<tr><td colspan="2" style="text-align:center;color:#777;">ไม่มีข้อมูล</td></tr>`;
+  else topMenus.forEach(([n,c])=>{ tbody.innerHTML += `<tr><td style="text-align:left">${escapeHtml(n)}</td><td style="text-align:right">${c}</td></tr>`; });
+
+  const topHouse = Object.entries(houseCount).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('topHouse').innerText = topHouse ? `${topHouse[0]} (${topHouse[1]} ครั้ง)` : '-';
+  const topMeat = Object.entries(meatCount).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('topMeat').innerText = topMeat ? `${topMeat[0]} (${topMeat[1]})` : '-';
+}
+
+function renderSalesChart(labels, data) {
+  const ctx = document.getElementById("salesChart"); if (!ctx) return;
+  if (salesChart) salesChart.destroy();
+  salesChart = new Chart(ctx.getContext("2d"), {
+    type: "line", 
+    data: { labels, datasets: [{ label: "ยอดขาย (บาท)", data, borderColor: "#ff6600", backgroundColor: "rgba(255,102,0,0.1)", fill: true, tension: 0.3 }] },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+}
+
+/* ---------------- 12. อื่นๆ ---------------- */
+async function deleteItem(table, id) {
+  // 1. เด้งป๊อปอัปถามยืนยันก่อนลบเสมอ
+  if(!confirm("ต้องการลบข้อมูลนี้ใช่ไหม? การกระทำนี้ไม่สามารถย้อนกลับได้")) return;
+  
+  // 2. ดำเนินการลบข้อมูล
+  const { error } = await supabaseClient.from(table).delete().eq("id", id);
+  if (error) {
+    alert("เกิดข้อผิดพลาดในการลบ: " + error.message);
+    return;
+  }
+  
+  // 3. รีโหลดข้อมูลใหม่ให้หน้าจออัปเดต
+  if(table === "menus") {
+    loadMenus(); 
+  } else if(table === "options") {
+    loadOptions(); 
+  } else if(table === "orders") {
+    // ⭐ ถ้ายกเลิก/ลบออเดอร์ ให้สั่งรันคิวใหม่ด้วย เพื่ออุดรอยรั่วคิวฟันหลอ
+    await supabaseClient.rpc('rerun_all_queue');
+    loadOrders();
+  }
+}
+async function toggleVisible(table,id,state){ await supabaseClient.from(table).update({visible:state}).eq("id",id); }
+async function logout(){
+  try { await supabaseClient.auth.signOut(); } catch(e){}
+  window.location.href = "index.html";
+}
+// ตัวแปรส่วนกลางสำหรับเก็บสถานะการนับถอยหลังยกเลิกออเดอร์
+if (!window.cancelTimers) {
+  window.cancelTimers = {};
+}
+
+// ฟังก์ชันสำหรับกดยกเลิกการลบ (Undo)
+function undoCancellation(orderId) {
+  if (window.cancelTimers && window.cancelTimers[orderId]) {
+    // ล้างตัวจับเวลาทั้งหมด
+    clearTimeout(window.cancelTimers[orderId].timeoutId);
+    clearInterval(window.cancelTimers[orderId].intervalId);
+    
+    // คืนค่า UI ให้กลับมาคลิกได้ตามปกติ
+    const timerData = window.cancelTimers[orderId];
+    if (timerData.row) {
+      timerData.row.style.opacity = "1";
+      timerData.row.style.pointerEvents = "auto";
+    }
+    
+    // ลบข้อมูลตัวจับเวลาออก
+    delete window.cancelTimers[orderId];
+    
+    // รีโหลดตารางใหม่เพื่อคืนค่าปุ่มเดิม
+    loadOrders();
+  }
+}
+document.addEventListener("DOMContentLoaded", initAdmin);
+</script>
+</body>
+</html>

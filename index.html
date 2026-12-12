@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>ร้านครัวบ้านเรา - ยินดีต้อนรับ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #ff6600;
+      --primary-gradient: linear-gradient(135deg, #ff9248 0%, #ff6600 100%);
+      --bg-soft: #fffaf5;
+      --text-dark: #333;
+      --white: #ffffff;
+      --shadow: 0 10px 30px rgba(255, 102, 0, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; cursor: default; }
+
+    body { margin: 0; font-family: 'Sarabun', sans-serif; background: var(--bg-soft); overflow-x: hidden; }
+
+    .bg-blur {
+      position: fixed; inset: 0;
+      background-size: cover; background-position: center;
+      filter: blur(10px) brightness(0.9); opacity: 0.15;
+      z-index: -1; transform: scale(1.1);
+    }
+
+    .overlay { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+
+    .card { 
+      background: var(--white); padding: 40px 30px; border-radius: 30px; 
+      box-shadow: var(--shadow); text-align: center; width: 100%; max-width: 360px;
+      border: 1px solid rgba(255, 102, 0, 0.05);
+    }
+
+    .brand-logo {
+      width: 250px; height: 250px; object-fit: contain;
+      margin-bottom: -50px; display: none; margin-left: auto; margin-right: auto;
+      filter: drop-shadow(0 10px 15px rgba(255, 102, 0, 0.2));
+    }
+
+    .title { color: var(--primary); font-size: 28px; margin: 5px 0; font-weight: 700; }
+    .concept { font-size: 15px; margin-bottom: 30px; color: #777; font-weight: 300; }
+
+    input {
+      width: 100%; padding: 16px; border: 2px solid #f0f0f0; border-radius: 16px;
+      font-size: 16px; outline: none; background: #fafafa; text-align: center;
+      user-select: text; cursor: text; transition: 0.3s;
+    }
+    input:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 15px rgba(255, 102, 0, 0.1); }
+
+    button {
+      width: 100%; padding: 16px; border: none; border-radius: 16px;
+      font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 12px; transition: 0.3s;
+    }
+
+    button.main { background: var(--primary-gradient); color: white; box-shadow: 0 8px 20px rgba(255, 102, 0, 0.25); }
+    button.main:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(255, 102, 0, 0.35); }
+    button.secondary { background: white; color: #666; border: 1px solid #ddd; }
+    button:active { transform: scale(0.97); }
+
+    .meta { margin-top: 30px; font-size: 13px; color: #aaa; border-top: 1px solid #f5f5f5; padding-top: 20px; }
+    #shopClosedBox { background: #fff1f0; border-radius: 20px; padding: 20px; border: 1px solid #ffa39e; color: #cf1322; }
+
+    @media (max-width: 480px) { .overlay { align-items: flex-start; padding-top: 5vh; } }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.0/dist/umd/supabase.min.js"></script>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+    /* สคริปต์เดิมของคุณทั้งหมด... */
+    const supabaseUrl = "https://vxutzcrwqbnkcwxtdphy.supabase.co";
+    const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4dXR6Y3J3cWJua2N3eHRkcGh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NzkzNDQsImV4cCI6MjA3NTA1NTM0NH0.zwbcu_4eGAiRTaX7QBwgrJhWgCda58FW-boeJM-ZlKg";
+    const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+    function isWithinOpenTime(open, close) {
+      if (!open || !close) return true;
+      const now = new Date();
+      const [oh, om] = open.split(":").map(Number);
+      const [ch, cm] = close.split(":").map(Number);
+      const start = new Date(); start.setHours(oh, om, 0, 0);
+      const end = new Date(); end.setHours(ch, cm, 0, 0);
+      return now >= start && now <= end;
+    }
+
+    async function loadStoreInfo() {
+      const { data } = await supabaseClient.from("store_settings").select("*").eq("id", 1).single();
+      if (!data) return;
+      if (data.logo_url) {
+        const logo = document.getElementById("storeLogo");
+        logo.src = data.logo_url; logo.style.display = "block";
+      }
+      document.getElementById("storeTitle").innerText = data.store_name || "ร้านครัวบ้านเรา";
+      document.getElementById("storeConcept").innerText = data.store_concept || "";
+      document.getElementById("storeMeta").innerHTML = `<b>เวลาเปิด:</b> ${data.open_time} - ${data.close_time}<br><b>LINE ID:</b> ${data.line_id}`;
+      if (data.store_background) document.getElementById("bgImage").style.backgroundImage = `url('${data.store_background}')`;
+    }
+
+    async function goToMenu() {
+      const house = document.getElementById("houseNumber").value.trim();
+      if (!house) return alert("กรุณากรอกบ้านเลขที่");
+      localStorage.removeItem("appendOrderMode"); // ล้างโหมดแก้ไขเก่าเสมอเมื่อเริ่มสั่งใหม่
+      localStorage.setItem("houseNumber", house);
+      window.location.href = "Menu.html";
+    }
+
+    async function checkOrder() {
+      let houseNo = prompt("กรอกบ้านเลขที่ของคุณเพื่อดูสถานะออเดอร์");
+      if (!houseNo) return;
+      houseNo = houseNo.trim(); // ตัดช่องว่างส่วนเกินออก
+      
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      
+      // ดึงออเดอร์ทั้งหมดของวันนี้ (ที่ยังไม่ยกเลิก) มาก่อน
+      const { data, error } = await supabaseClient
+        .from("orders")
+        .select("id, house")
+        .not("status", "eq", "ยกเลิก")
+        .gte("created_at", startOfToday.toISOString())
+        .order("created_at", { ascending: false });
+        
+      if (error || !data || data.length === 0) {
+        return alert("ไม่พบออเดอร์ที่กำลังดำเนินการของวันนี้ครับ");
+      }
+
+      // ใช้ Javascript ค้นหาบ้านเลขที่แบบยืดหยุ่น (เจอแบบเป๊ะๆ หรือ เจอแบบมีหมายเหตุต่อท้าย)
+      const foundOrder = data.find(o => {
+        const h = (o.house || "").trim();
+        return h === houseNo || h.startsWith(`${houseNo} (หมายเหตุ:`);
+      });
+
+      if (!foundOrder) {
+        return alert("ไม่พบออเดอร์ของบ้านเลขที่นี้ที่กำลังดำเนินการอยู่ครับ");
+      }
+
+      // ถ้าเจอแล้ว ให้เข้าสู่หน้าสถานะ
+      localStorage.setItem("houseNumber", houseNo); 
+      localStorage.setItem("currentOrderId", foundOrder.id); 
+      window.location.href = "order-status.html";
+    }
+
+    async function initIndex() {
+      const [{ data: shop }, { data: store }] = await Promise.all([
+        supabaseClient.from("shop_settings").select("is_open, is_locked").eq("id", 1).maybeSingle(),
+        supabaseClient.from("store_settings").select("open_time, close_time").eq("id", 1).maybeSingle()
+      ]);
+
+      let isOpen = shop ? shop.is_open : true;
+      if (shop?.is_locked) {
+        isOpen = false;
+      } else if (store?.open_time && store?.close_time) {
+        // เช็กเวลาเปิด-ปิดร้านซ้ำฝั่งลูกค้า เผื่อหน้า Admin ปิดอยู่
+        isOpen = isOpen && isWithinOpenTime(store.open_time, store.close_time);
+      }
+
+      document.getElementById("orderSection").style.display = isOpen ? "block" : "none";
+      document.getElementById("shopClosedBox").style.display = isOpen ? "none" : "block";
+    }
+
+    const MY_LIFF_ID = "2013091027-CWKUqL6R";
+
+    async function showStoreContactModal() {
+      const [{ data: store }, { data: shop }] = await Promise.all([
+        supabaseClient.from("store_settings").select("*").eq("id", 1).maybeSingle(),
+        supabaseClient.from("shop_settings").select("is_open, is_locked").eq("id", 1).maybeSingle()
+      ]);
+
+      let isOpen = shop ? shop.is_open : true;
+      if (shop?.is_locked) isOpen = false;
+      else if (store?.open_time && store?.close_time) {
+        isOpen = isOpen && isWithinOpenTime(store.open_time, store.close_time);
+      }
+
+      const old = document.getElementById("contactModal");
+      if (old) old.remove();
+
+      const modal = document.createElement("div");
+      modal.id = "contactModal";
+      modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9999;";
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:24px;padding:28px 24px;width:100%;max-width:360px;text-align:center;box-shadow:0 15px 40px rgba(0,0,0,0.2);">
+          <h3 style="margin:0 0 8px;color:var(--primary);font-size:22px;">🏪 ${store?.store_name || "ร้านครัวบ้านเรา"}</h3>
+          <div style="display:inline-block;padding:6px 14px;border-radius:20px;font-weight:bold;font-size:14px;margin-bottom:16px;background:${isOpen ? "#f6ffed;color:#389e0d" : "#fff1f0;color:#cf1322"};">
+            ${isOpen ? "🟢 ร้านเปิดรับออเดอร์อยู่ครับ" : "🔴 ขณะนี้ร้านปิดทำการ"}
+          </div>
+          <div style="text-align:left;background:#fffaf5;border:1px solid #ffe0c2;border-radius:16px;padding:15px;font-size:15px;line-height:1.8;color:#333;">
+            <div><b>⏰ เวลาเปิด-ปิด:</b> ${store?.open_time || "-"} - ${store?.close_time || "-"} น.</div>
+            <div><b>💬 LINE ID:</b> ${store?.line_id || "-"}</div>
+            ${store?.store_concept ? `<div style="margin-top:6px;color:#666;font-size:14px;">📝 ${store.store_concept}</div>` : ""}
+          </div>
+          <button class="main" style="margin-top:16px;" onclick="if(typeof liff!=='undefined'&&liff.isInClient()){liff.closeWindow();}else{document.getElementById('contactModal').remove();}">💬 ปิดหน้าต่างเพื่อแชทกับร้าน</button>
+          <button class="secondary" onclick="document.getElementById('contactModal').remove()">กลับไปหน้าสั่งอาหาร</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    window.onload = async () => {
+      // 1. เริ่มต้นระบบ LIFF ก่อนทำคำสั่งเปลี่ยนหน้าใดๆ (กฎสำคัญของ LIFF)
+      try {
+        if (typeof liff !== "undefined" && MY_LIFF_ID && MY_LIFF_ID !== "ใส่_LIFF_ID_ของคุณที่นี่") {
+          await liff.init({ liffId: MY_LIFF_ID });
+        }
+      } catch (err) {
+        console.warn("LIFF Init Warning:", err);
+      }
+
+      // 2. โหลดข้อมูลร้านและสถานะเปิด-ปิดตามระบบเดิม
+      await loadStoreInfo();
+      await initIndex();
+
+      // 3. จำบ้านเลขที่เดิมที่ลูกค้าเคยกรอกไว้ ใส่ให้อัตโนมัติจะได้ไม่ต้องพิมพ์ซ้ำ
+      const savedHouse = localStorage.getItem("houseNumber");
+      const houseInput = document.getElementById("houseNumber");
+      if (savedHouse && houseInput && !houseInput.value) {
+        houseInput.value = savedHouse;
+      }
+
+      // 4. รองรับปุ่มลัด "เช็กสถานะออเดอร์" จาก Rich Menu (?action=check)
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has("liff.state")) {
+        if (params.get("action") === "check") {
+          const savedOrderId = localStorage.getItem("currentOrderId");
+          if (savedOrderId) window.location.href = "order-status.html";
+          else checkOrder();
+        } else if (params.get("action") === "contact") {
+          showStoreContactModal();
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <div id="bgImage" class="bg-blur"></div>
+  <div class="overlay">
+    <div class="card">
+      <img id="storeLogo" class="brand-logo" />
+      <div id="storeTitle" class="title">กำลังโหลด...</div>
+      <div id="storeConcept" class="concept"></div>
+      <div id="orderSection" style="display:none;">
+        <input type="text" id="houseNumber" placeholder="ระบุบ้านเลขที่ของคุณ">
+        <button class="main" onclick="goToMenu()">🏠 เริ่มสั่งอาหารเลย</button>
+        <button class="secondary" onclick="checkOrder()">🔍 ตรวจสอบออเดอร์</button>
+      </div>
+      <div id="shopClosedBox" style="display:none; text-align:center;">
+        <h2>🚫 ร้านปิดรับออเดอร์</h2>
+        <p>ขออภัยในความไม่สะดวกครับ</p>
+      </div>
+      <div id="storeMeta" class="meta"></div>
+    </div>
+  </div>
+</body>
+</html>

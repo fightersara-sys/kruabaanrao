@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หน้าพนักงาน - ครัวบ้านเรา</title>
+  <style>
+    :root {
+      --primary: #FF6600;
+      --secondary: #333;
+      --bg: #f4f7f6;
+      --white: #ffffff;
+      --text: #333;
+      --success: #28a745;
+      --info: #17a2b8;
+      --warning: #ffc107;
+      --danger: #dc3545;
+      --border: #ddd;
+    }
+
+    body { 
+        font-family: 'Tahoma', sans-serif; 
+        background: var(--bg); 
+        margin: 0; 
+        color: var(--text);
+    }
+    
+    header { 
+        background: var(--primary); 
+        color: white; 
+        padding: 15px; 
+        text-align: center; 
+        font-size: 20px; 
+        font-weight: bold; 
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .tab-menu { 
+        display: flex; 
+        background: var(--secondary); 
+        position: sticky;
+        top: 53px;
+        z-index: 99;
+    }
+    
+    .tab-btn { 
+        flex: 1; 
+        padding: 15px; 
+        color: white; 
+        text-align: center; 
+        cursor: pointer; 
+        border: none; 
+        background: none; 
+        font-size: 16px; 
+        transition: background 0.3s;
+    }
+    
+    .tab-btn:hover {
+        background: #444;
+    }
+    
+    .tab-btn.active { 
+        background: var(--primary); 
+        font-weight: bold; 
+    }
+    
+    .content-section { 
+        padding: 20px; 
+        display: none; 
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .content-section.active { 
+        display: block; 
+    }
+    
+    /* --- สไตล์การ์ดออเดอร์ (หน้าจัดการ) --- */
+    .order-card { 
+        background: white; 
+        padding: 15px; 
+        border-radius: 8px; 
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+        margin-bottom: 15px; 
+        border-left: 5px solid var(--primary);
+    }
+    .order-header { 
+        display: flex; 
+        justify-content: space-between; 
+        border-bottom: 1px solid #eee; 
+        padding-bottom: 10px; 
+        margin-bottom: 10px; 
+    }
+    .order-items {
+        background: #f9f9f9;
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+    .btn-group { 
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 8px; 
+        margin-top: 15px; 
+    }
+    .btn { 
+        padding: 10px 15px; 
+        border: none; 
+        border-radius: 5px; 
+        color: white; 
+        cursor: pointer; 
+        font-size: 14px; 
+        flex: 1; 
+        text-align: center; 
+        font-weight: bold;
+        transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    
+    .btn-accept { background: var(--info); }
+    .btn-cooking { background: var(--warning); color: #333; }
+    .btn-delivery { background: var(--primary); }
+    .btn-print { background: #6610f2; }
+    .btn-photo { background: #17a2b8; }
+    .btn-upload { background: #6c757d; }
+    .btn-success { background: var(--success); }
+
+    /* --- สไตล์หน้าสั่งอาหาร (POS) --- */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .menu-card {
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .menu-card:active { transform: scale(0.98); }
+    .menu-card.selected { border-color: var(--primary); }
+    .menu-img { width: 100%; height: 100px; object-fit: contain; background: #fff; }
+    .menu-info { padding: 10px; }
+    .menu-name { font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+    .menu-price { color: var(--primary); font-weight: bold; }
+
+    .cart-section {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      position: sticky;
+      bottom: 20px;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .cart-item-info { flex: 1; }
+    .qty-controls { display: flex; align-items: center; gap: 10px; }
+    .qty-btn { background: #eee; border: none; width: 25px; height: 25px; border-radius: 50%; cursor: pointer; font-weight: bold; }
+    
+    .input-field {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      box-sizing: border-box;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    /* Modal Options */
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; }
+    .option-group { margin-bottom: 15px; }
+    .option-group h4 { margin: 0 0 10px 0; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .option-label { display: block; margin-bottom: 8px; font-size: 15px; }
+    
+    /* โหลดดิ้ง */
+    .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* --- CSS สำหรับพิมพ์ (ก็อปมาจาก Admin.html ล่าสุด) --- */
+    @media screen {
+      #printReceiptArea { display: none !important; }
+    }
+    @media print {
+      body > *:not(#printReceiptArea) { display: none !important; }
+      body, html { margin: 0 !important; padding: 0 !important; background: white !important; height: auto !important; }
+      @page { size: 90mm auto; margin: 0; }
+      #printReceiptArea { display: block !important; width: 80mm; margin: 0 auto; padding: 5mm; color: #000; font-family: 'Tahoma', sans-serif; }
+      .receipt-box { font-size: 15px; line-height: 1.5; }
+      .receipt-header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px; }
+      .receipt-item { display: flex !important; justify-content: space-between; margin-bottom: 5px; }
+      .receipt-total { border-top: 1px dashed #000; padding-top: 8px; margin-top: 8px; font-weight: bold; text-align: right; font-size: 18px; }
+      .receipt-footer { text-align: center; font-size: 12px; margin-top: 15px; padding-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header style="display:flex; justify-content:space-between; align-items:center;">
+  <span>👩‍🍳 หน้าจอพนักงาน - ครัวบ้านเรา</span>
+  <button onclick="logout()" style="background:#dc3545; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:14px;">ออกจากระบบ</button>
+</header>
+
+  <!-- แท็บเมนู -->
+  <div class="tab-menu">
+    <button class="tab-btn active" onclick="switchTab('posTab', this)">📝 สั่งอาหาร (POS)</button>
+    <button class="tab-btn" onclick="switchTab('manageTab', this)">📋 จัดการออเดอร์</button>
+  </div>
+
+  <!-- ================= ส่วนที่ 1: หน้าสั่งอาหาร (POS) ================= -->
+  <div id="posTab" class="content-section active">
+    <h3>สั่งอาหารหน้าร้าน</h3>
+    
+    <!-- ส่วนเลือกเมนู -->
+    <div id="menuLoader" class="loader"></div>
+    <div id="menuContainer" class="menu-grid"></div>
+
+    <!-- ส่วนตะกร้าสินค้า -->
+    <div class="cart-section" id="cartSection" style="display: none;">
+      <h3 style="margin-top:0;">ตะกร้าของลูกค้า</h3>
+      <div id="cartItems"></div>
+      
+      <div style="display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; margin: 15px 0; padding-top: 15px; border-top: 2px dashed #ddd;">
+        <span>ยอดรวมทั้งสิ้น:</span>
+        <span id="cartTotal" style="color: var(--primary);">0 บาท</span>
+      </div>
+
+      <input type="text" id="customerHouse" class="input-field" placeholder="ระบุ บ้านเลขที่ (จำเป็น)" required>
+      <select id="paymentMethod" class="input-field">
+      <option value="เงินสด">รับเงินสด</option>
+      <option value="QR">โอนเงิน (สแกน QR)</option>
+    </select>
+
+      <button id="btnSubmitOrder" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 16px;" onclick="submitPosOrder()">
+        ยืนยันสั่งอาหาร
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= ส่วนที่ 2: หน้าจัดการออเดอร์ ================= -->
+  <div id="manageTab" class="content-section">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3>ออเดอร์วันนี้</h3>
+        <button class="btn btn-info" style="flex: none; width: auto;" onclick="loadStaffOrders()">🔄 รีเฟรช</button>
+    </div>
+    <div id="staffOrdersLoader" class="loader"></div>
+    <div id="staffOrdersContainer">
+      <!-- การ์ดออเดอร์ -->
+    </div>
+  </div>
+
+  <!-- ================= Modal ตัวเลือกอาหาร ================= -->
+  <div id="optionModal" class="modal">
+    <div class="modal-content">
+      <h3 id="modalFoodName" style="margin-top:0; color:var(--primary);">ชื่อเมนู</h3>
+      <p id="modalFoodPrice" style="font-weight:bold;">ราคา: 0 บาท</p>
+      
+      <div id="modalOptionsContainer"></div>
+      
+      <textarea id="modalNote" class="input-field" placeholder="หมายเหตุเพิ่มเติม (เช่น ไม่ใส่ผักชี)"></textarea>
+      
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button class="btn" style="background:#6c757d;" onclick="closeOptionModal()">ยกเลิก</button>
+        <button class="btn btn-primary" style="background:var(--primary);" onclick="addToCartFromModal()">เพิ่มลงตะกร้า</button>
+      </div>
+    </div>
+  </div>
+
+<input type="file" id="staffCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleStaffDeliveryUpload(event)">
+
+  <!-- พื้นที่ซ่อนสำหรับพิมพ์บิล -->
+  <div id="printReceiptArea"></div>
+
+  <!-- ซ่อนรูปภาพโลโก้ไว้ใช้ตอนปริ้น -->
+  <img id="brandLogo" src="https://vxutzcrwqbnkcwxtdphy.supabase.co/storage/v1/object/public/Logo/logo.png" style="display:none;">
+  <span id="brandTitle" style="display:none;">ครัวบ้านเรา</span>
+
+  <!-- ================= JAVASCRIPT ================= -->
+  <!-- 1. นำเข้า Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <script>
+    /* ---------------- 1. ตั้งค่า Supabase ---------------- */
+		const supabaseUrl = "https://vxutzcrwqbnkcwxtdphy.supabase.co";
+		const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ4dXR6Y3J3cWJua2N3eHRkcGh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NzkzNDQsImV4cCI6MjA3NTA1NTM0NH0.zwbcu_4eGAiRTaX7QBwgrJhWgCda58FW-boeJM-ZlKg";
+		const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+    
+    let menuData = [];
+    let cart = [];
+    let currentSelectedFood = null;
+    let optionsData = {};      // เพิ่มบรรทัดนี้
+    let menuOptionsMap = {};   // เพิ่มบรรทัดนี้
+    let menuGroupsMap = {};    // เพิ่มบรรทัดนี้
+    let currentStaffUploadOrderId = null;
+let staffChannelRef = null;
+
+function getTodayRangeISO() {
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const end = new Date(); end.setHours(23, 59, 59, 999);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+async function logout() {
+  await supabaseClient.auth.signOut();
+  window.location.href = "index.html";
+}
+
+async function checkStaffAuth() {
+  const { data: { session }, error } = await supabaseClient.auth.getSession();
+  if (error || !session) {
+    alert("⚠️ กรุณาเข้าสู่ระบบก่อนใช้งานครับ");
+    window.location.href = "index.html";
+    return false;
+  }
+  const role = session.user?.app_metadata?.role || session.user?.user_metadata?.role;
+  if (role !== "staff" && role !== "admin") {
+    alert("⛔ คุณไม่มีสิทธิ์เข้าใช้งานหน้าพนักงานครับ");
+    window.location.href = "index.html";
+    return false;
+  }
+  return true;
+}
+
+async function loadBrandForStaff() {
+  const { data } = await supabaseClient.from("store_settings").select("store_name, logo_url").eq("id", 1).single();
+  if (!data) return;
+  if (data.store_name) document.getElementById("brandTitle").innerText = data.store_name;
+  if (data.logo_url) document.getElementById("brandLogo").src = data.logo_url;
+}
+
+function subscribeStaffRealtime() {
+  if (staffChannelRef) return;
+  staffChannelRef = supabaseClient
+    .channel("staff-orders-realtime")
+    .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+      if (document.getElementById("manageTab").classList.contains("active")) {
+        loadStaffOrders();
+      }
+    })
+    .subscribe();
+}
+
+    // ==========================================
+    // ฟังก์ชันทั่วไป
+    // ==========================================
+    function switchTab(tabId, btnElement) {
+      document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btnElement.classList.add('active');
+      
+      if(tabId === 'manageTab') {
+          loadStaffOrders();
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag] || tag));
+    }
+
+    // ==========================================
+    // ระบบ POS (สั่งอาหาร)
+    // ==========================================
+    async function loadMenuForPOS() {
+      document.getElementById('menuLoader').style.display = 'block';
+      
+      const [{data: menus}, {data: opts}, {data: menuOpts}, {data: menuGroups}] = await Promise.all([
+        supabaseClient.from("menus").select("*").eq("visible", true),
+        supabaseClient.from("options").select("*").eq("visible", true),
+        supabaseClient.from("menu_options").select("menu_id, option_id"),
+        supabaseClient.from("menu_option_groups").select("menu_id, group_id")
+      ]);
+
+      document.getElementById('menuLoader').style.display = 'none';
+
+      if (!menus) {
+        document.getElementById('menuContainer').innerHTML = "<p>โหลดเมนูไม่สำเร็จ</p>";
+        return;
+      }
+      
+      optionsData = (opts || []).reduce((acc, o) => { if (!acc[o.group_id]) acc[o.group_id] = []; acc[o.group_id].push(o); return acc; }, {});
+      menuOptionsMap = (menuOpts || []).reduce((acc, row) => { if (!acc[row.menu_id]) acc[row.menu_id] = []; acc[row.menu_id].push(row.option_id); return acc; }, {});
+      menuGroupsMap = (menuGroups || []).reduce((acc, row) => { if (!acc[row.menu_id]) acc[row.menu_id] = []; acc[row.menu_id].push(row.group_id); return acc; }, {});
+      
+      menuData = menus;
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const container = document.getElementById('menuContainer');
+      container.innerHTML = "";
+      
+      menuData.forEach(item => {
+        // if (!item.is_active) return; // ไม่แสดงเมนูที่ปิดการขาย
+        
+        const div = document.createElement('div');
+        div.className = "menu-card";
+        div.onclick = () => openOptionModal(item);
+        
+        const imgUrl = item.image_url || "https://vxutzcrwqbnkcwxtdphy.supabase.co/storage/v1/object/public/Logo/logo.png";
+        
+        div.innerHTML = `
+          <img src="${imgUrl}" class="menu-img" alt="${item.name}">
+          <div class="menu-info">
+            <div class="menu-name">${item.name}</div>
+            <div class="menu-price">฿${item.price}</div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // --- ระบบตะกร้า (Cart) ---
+    function openOptionModal(foodItem) {
+      currentSelectedFood = foodItem;
+      document.getElementById("modalFoodName").innerText = foodItem.name;
+      document.getElementById("modalFoodPrice").innerText = `ราคา: ฿${foodItem.price}`;
+      document.getElementById("modalNote").value = "";
+
+      const optContainer = document.getElementById("modalOptionsContainer");
+      optContainer.innerHTML = "";
+
+      (menuGroupsMap[foodItem.id] || []).forEach(gid => {
+        const opts = (optionsData[gid] || []).filter(o => (menuOptionsMap[foodItem.id] || []).includes(o.id));
+        if(opts.length > 0) {
+          const div = document.createElement("div"); div.className = "option-group";
+          div.innerHTML = `<h4>${opts[0].type || 'ตัวเลือก'}</h4>`;
+          opts.forEach(o => { 
+            div.innerHTML += `
+              <label class="option-label">
+                <input type="checkbox" data-cname="${o.name}" data-cprice="${o.price || 0}"> 
+                ${o.name} ${o.price > 0 ? `(+฿${o.price})` : ''}
+              </label>
+            `; 
+          });
+          optContainer.appendChild(div);
+        }
+      });
+
+      document.getElementById("optionModal").style.display = "flex";
+    }
+
+    function closeOptionModal() {
+      document.getElementById("optionModal").style.display = "none";
+      currentSelectedFood = null;
+    }
+
+    function addToCartFromModal() {
+      if (!currentSelectedFood) return;
+
+      const selectedOptions = [];
+      const optContainer = document.getElementById("modalOptionsContainer");
+      const inputs = optContainer.querySelectorAll("input:checked");
+      
+      inputs.forEach(inp => {
+        selectedOptions.push({
+          name: inp.getAttribute("data-cname"),
+          price: Number(inp.getAttribute("data-cprice") || 0)
+        });
+      });
+
+      const note = document.getElementById("modalNote").value.trim();
+
+      const cartItem = {
+        id: Date.now(),
+        foodId: currentSelectedFood.id,
+        foodName: currentSelectedFood.name,
+        basePrice: currentSelectedFood.price,
+        options: selectedOptions,
+        note: note,
+        qty: 1
+      };
+
+      cart.push(cartItem);
+      closeOptionModal();
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const container = document.getElementById("cartItems");
+      container.innerHTML = "";
+      
+      if (cart.length === 0) {
+        document.getElementById("cartSection").style.display = "none";
+        return;
+      }
+      
+      document.getElementById("cartSection").style.display = "block";
+      let total = 0;
+
+      cart.forEach((item, index) => {
+        let optTotal = item.options.reduce((sum, opt) => sum + opt.price, 0);
+        let itemPrice = item.basePrice + optTotal;
+        let lineTotal = itemPrice * item.qty;
+        total += lineTotal;
+
+        let optHtml = item.options.map(o => `<small style="color:#666;">- ${o.name} ${o.price > 0 ? '(+'+o.price+')' : ''}</small>`).join("<br>");
+        
+        container.innerHTML += `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <b>${item.foodName}</b> <span style="color:var(--primary);">฿${itemPrice}</span>
+              ${optHtml ? `<br>${optHtml}` : ''}
+              ${item.note ? `<br><small style="color:red;">* ${escapeHtml(item.note)}</small>` : ''}
+            </div>
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="changeQty(${index}, -1)">-</button>
+              <span>${item.qty}</span>
+              <button class="qty-btn" onclick="changeQty(${index}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById("cartTotal").innerText = `${total.toLocaleString()} บาท`;
+    }
+
+    function changeQty(index, delta) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartUI();
+    }
+
+    // --- บันทึกออเดอร์ลง DB ---
+    async function submitPosOrder() {
+      if (cart.length === 0) return alert("ตะกร้าว่างเปล่า");
+      
+      const house = document.getElementById("customerHouse").value.trim();
+      if (!house) return alert("กรุณาระบุบ้านเลขที่ (เช่น 99/99 หมู่ X)");
+
+      const payMethod = document.getElementById("paymentMethod").value;
+      const btn = document.getElementById("btnSubmitOrder");
+      btn.disabled = true;
+      btn.innerText = "กำลังสั่งอาหาร...";
+
+      // คำนวณยอดรวม
+      let total = 0;
+      const itemsForDB = cart.map(item => {
+        let optTotal = item.options.reduce((sum, opt) => sum + opt.price, 0);
+        total += (item.basePrice + optTotal) * item.qty;
+        return {
+          food: item.foodName,
+          price: item.basePrice,
+          qty: item.qty,
+          options: item.options,
+          note: item.note
+        };
+      });
+
+      // ดึงคิวล่าสุดของวันนี้ (ตามเวลาไทย)
+      const { start, end } = getTodayRangeISO();
+      const { data: queueData } = await supabaseClient
+        .from('orders')
+        .select('queue_number')
+        .gte('created_at', start)
+        .lte('created_at', end)
+        .not('queue_number', 'is', null)
+        .order('queue_number', { ascending: false })
+        .limit(1);
+
+      let nextQueue = 1;
+      if (queueData && queueData.length > 0 && queueData[0].queue_number) {
+        nextQueue = queueData[0].queue_number + 1;
+      }
+
+      // บันทึกให้ครบทุกฟิลด์ตรงกับฝั่ง Admin
+      const newOrder = {
+        house: house,
+        items: itemsForDB,
+        total: total,
+        payment_method: payMethod,
+        queue_number: nextQueue,
+        status: "รับออเดอร์"
+      };
+
+      const { data, error } = await supabaseClient.from('orders').insert([newOrder]).select();
+
+      if (error) {
+        alert("เกิดข้อผิดพลาด: " + error.message);
+        btn.disabled = false;
+        btn.innerText = "ยืนยันสั่งอาหาร";
+      } else {
+        alert("สั่งอาหารสำเร็จ! คิวที่ " + nextQueue);
+        // ล้างข้อมูล
+        cart = [];
+        document.getElementById("customerHouse").value = "";
+        updateCartUI();
+        btn.disabled = false;
+        btn.innerText = "ยืนยันสั่งอาหาร";
+        
+        // สลับไปหน้าจัดการและพิมพ์บิลให้อัตโนมัติ
+        switchTab('manageTab', document.querySelectorAll('.tab-btn')[1]);
+        
+        if(data && data.length > 0) {
+           // หน่วงเวลานิดนึงให้สลับแท็บเสร็จก่อน แล้วค่อยสั่งพิมพ์
+           setTimeout(() => printOrder(data[0].id), 800);
+        }
+      }
+    }
+
+
+    // ==========================================
+    // ระบบจัดการออเดอร์ (Staff Orders)
+    // ==========================================
+    function parseOrderItems(itemsRaw) {
+      if (typeof itemsRaw === 'string') {
+        try { return JSON.parse(itemsRaw); } catch (e) { return []; }
+      }
+      return Array.isArray(itemsRaw) ? itemsRaw : [];
+    }
+
+    async function loadStaffOrders() {
+      document.getElementById('staffOrdersLoader').style.display = 'block';
+      const container = document.getElementById('staffOrdersContainer');
+      container.innerHTML = "";
+
+      // ดึงออเดอร์ของวันนี้ เรียงจากใหม่ไปเก่า
+      const { start, end } = getTodayRangeISO();
+      const { data, error } = await supabaseClient
+        .from('orders')
+        .select('*')
+        .gte('created_at', start)
+        .lte('created_at', end)
+        .order('created_at', { ascending: false });
+
+      document.getElementById('staffOrdersLoader').style.display = 'none';
+
+      if (error) {
+        container.innerHTML = "<p>ดึงข้อมูลล้มเหลว</p>";
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = "<p style='text-align:center; color:#888;'>ยังไม่มีออเดอร์ในวันนี้</p>";
+        return;
+      }
+
+      data.forEach(o => renderOrderCard(o));
+    }
+
+    function renderOrderCard(o) {
+      const container = document.getElementById('staffOrdersContainer');
+      
+      const items = parseOrderItems(o.items);
+      let itemsHtml = items.map(it => {
+        let optTxt = it.options && it.options.length > 0
+                     ? it.options.map(opt => `- ${escapeHtml(opt.name)}`).join("<br>")
+                     : "";
+        return `
+          <div style="margin-bottom:5px;">
+            <b>${it.qty}x ${escapeHtml(it.food)}</b>
+            ${optTxt ? `<div style="color:#666; font-size:12px; margin-left:10px;">${optTxt}</div>` : ""}
+            ${it.note ? `<div style="color:red; font-size:12px; margin-left:10px;">* ${escapeHtml(it.note)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      // สีของสถานะ
+      let statusColor = "#333";
+      if (o.status === "รอรับออเดอร์") statusColor = "red";
+      else if (o.status === "รับออเดอร์") statusColor = "var(--info)";
+      else if (o.status === "กำลังทำอาหาร") statusColor = "var(--warning)";
+      else if (o.status === "กำลังจัดส่ง") statusColor = "var(--primary)";
+      else if (o.status === "ส่งแล้ว") statusColor = "var(--success)";
+
+      let actionButtons = "";
+      
+      // ปุ่มตามสถานะ
+      if (o.status === "รอรับออเดอร์") {
+        actionButtons += `<button class="btn btn-accept" onclick="updateStatus(${o.id}, 'รับออเดอร์')">รับออเดอร์</button>`;
+      } else if (o.status === "รับออเดอร์") {
+        actionButtons += `<button class="btn btn-cooking" onclick="updateStatus(${o.id}, 'กำลังทำอาหาร')">เริ่มทำอาหาร</button>`;
+      } else if (o.status === "กำลังทำอาหาร") {
+        actionButtons += `<button class="btn btn-delivery" onclick="updateStatus(${o.id}, 'กำลังจัดส่ง')">ให้ไรเดอร์ส่ง</button>`;
+      } else if (o.status === "กำลังจัดส่ง") {
+        actionButtons += `
+          <button class="btn btn-photo" onclick="uploadDeliveryPhoto(${o.id})">📸 ถ่ายรูป</button>
+          <button class="btn btn-success" onclick="updateStatus(${o.id}, 'ส่งแล้ว')">✅ ปิดจ๊อบ</button>
+        `;
+      } else if (o.status === "ส่งแล้ว") {
+        actionButtons += `<span style="color:var(--success); font-weight:bold; padding:10px;">✅ ส่งเรียบร้อยแล้ว</span>`;
+      }
+
+      // ปุ่มพิมพ์บิลมีเสมอ
+      actionButtons += `<button class="btn btn-print" onclick="printOrder(${o.id})">🖨️ พิมพ์บิล</button>`;
+
+      const card = document.createElement('div');
+      card.className = "order-card";
+      card.id = `staff-order-${o.id}`;
+      card.style.borderLeftColor = statusColor;
+      
+      const timeStr = new Date(o.created_at).toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'});
+
+      card.innerHTML = `
+        <div class="order-header">
+          <div>
+            <span style="font-size:18px; font-weight:bold; color:var(--primary);">คิว: ${o.queue_number || "-"}</span> 
+            <span style="color:#888; font-size:12px;">(เวลา ${timeStr})</span>
+            <br>🏠 บ้านเลขที่: <b>${escapeHtml(o.house)}</b>
+          </div>
+          <div style="text-align:right;">
+             <span style="color:${statusColor}; font-weight:bold; background:#f0f0f0; padding:3px 8px; border-radius:10px; font-size:12px;">${o.status}</span>
+             <br><small>#${o.id}</small>
+          </div>
+        </div>
+        <div class="order-items">${itemsHtml}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; color:#666;">ชำระ: ${o.payment_method || "-"}</span>
+          <span style="font-weight:bold; font-size:16px;">ยอด: ฿${Number(o.total).toLocaleString()}</span>
+        </div>
+        <div class="btn-group">
+          ${actionButtons}
+        </div>
+      `;
+      container.appendChild(card);
+    }
+
+    // ==========================================
+    // ฟังก์ชันอัปเดตและพิมพ์ (จาก Admin.html)
+    // ==========================================
+    async function updateStatus(orderId, newStatus) {
+      if (!confirm(`เปลี่ยนสถานะออเดอร์ #${orderId} เป็น "${newStatus}" ใช่หรือไม่?`)) return;
+      const updatePayload = newStatus === "ส่งแล้ว"
+        ? { status: newStatus, queue_number: null }
+        : { status: newStatus };
+
+      const { error } = await supabaseClient.from('orders').update(updatePayload).eq('id', orderId);
+      if (error) return alert("อัปเดตไม่สำเร็จ: " + error.message);
+
+      if (newStatus === "ส่งแล้ว") {
+        await supabaseClient.rpc('rerun_all_queue');
+      }
+      loadStaffOrders();
+    }
+
+    function uploadDeliveryPhoto(orderId) {
+      currentStaffUploadOrderId = orderId;
+      const input = document.getElementById("staffCameraInput");
+      input.value = "";
+      input.click();
+    }
+
+    async function handleStaffDeliveryUpload(e) {
+      const file = e.target.files[0];
+      const orderId = currentStaffUploadOrderId;
+      if (!file || !orderId) return;
+
+      const btnContainer = document.querySelector(`#staff-order-${orderId} .btn-group`);
+      const oldHtml = btnContainer ? btnContainer.innerHTML : "";
+      if (btnContainer) btnContainer.innerHTML = `<button class="btn btn-upload" disabled>กำลังอัปโหลดรูป...</button>`;
+
+      const fileName = `delivery_${orderId}_${Date.now()}_${file.name}`.replace(/\s+/g, '_');
+      // ใช้ Bucket "delivery-images" ให้ตรงกับ Admin.html
+      const { error: uploadError } = await supabaseClient.storage.from('delivery-images').upload(fileName, file);
+
+      if (uploadError) {
+        alert("อัปโหลดรูปไม่สำเร็จ: " + uploadError.message);
+        if (btnContainer) btnContainer.innerHTML = oldHtml;
+        currentStaffUploadOrderId = null;
+        return;
+      }
+
+      const { data: publicUrlData } = supabaseClient.storage.from('delivery-images').getPublicUrl(fileName);
+      const { error: updateError } = await supabaseClient.from('orders').update({
+        delivery_image: publicUrlData.publicUrl,
+        status: 'ส่งแล้ว',
+        queue_number: null
+      }).eq('id', orderId);
+
+      currentStaffUploadOrderId = null;
+      if (updateError) {
+        alert("บันทึกข้อมูลไม่สำเร็จ: " + updateError.message);
+        if (btnContainer) btnContainer.innerHTML = oldHtml;
+      } else {
+        await supabaseClient.rpc('rerun_all_queue');
+        alert("แนบรูปและเปลี่ยนสถานะเป็น 'ส่งแล้ว' สำเร็จ!");
+        loadStaffOrders();
+      }
+    }
+
+    function printOrder(orderId) {
+      supabaseClient.from('orders').select('*').eq('id', orderId).single().then(({ data: o }) => {
+        if (!o) return alert("ไม่พบข้อมูลออเดอร์");
+
+        const items = parseOrderItems(o.items); 
+        let itemsHtml = "";
+        
+        items.forEach(it => {
+          let optTotal = 0;
+          let optTxt = it.options && it.options.length > 0 ? it.options.map(opt => {
+            optTotal += Number(opt.price || 0); 
+            return `- ${opt.name} ${opt.price > 0 ? `(+${opt.price})` : ""}`;
+          }).join("<br>") : "";
+          
+          const itemTotal = (Number(it.price || 0) + optTotal) * it.qty;
+
+          itemsHtml += `
+            <div class="receipt-item" style="align-items: flex-start;">
+              <div style="width: 75%;">
+                <b>${it.qty}x ${it.food}</b>
+                ${optTxt ? `<div style="font-size: 13px; color: #444; margin-left: 15px; margin-top: 2px;">${optTxt}</div>` : ""}
+                ${it.note ? `<div style="font-size: 12px; font-style: italic; color: #555; margin-left: 15px; margin-top: 2px;">* ${it.note}</div>` : ""}
+              </div>
+              <div style="width: 25%; text-align: right; font-weight: bold;">
+                ${itemTotal.toLocaleString()}
+              </div>
+            </div>
+          `;
+        });
+
+        const brandLogoSrc = document.getElementById('brandLogo').src;
+        const brandTitle = document.getElementById('brandTitle').innerText;
+
+        const receiptHtml = `
+          <div class="receipt-box">
+            <div class="receipt-header">
+              <img src="${brandLogoSrc}" style="width: 45mm; height: auto; filter: grayscale(100%) contrast(1.5); margin-bottom: 10px; display: block; margin-left: auto; margin-right: auto;">
+              <h3 style="margin: 0; font-size: 16px;">${brandTitle}</h3>
+              <div style="font-size: 13px; font-weight: bold;">ออเดอร์ #${o.id}</div>
+              <div style="margin-top: 3px;">บ้านเลขที่: ${o.house || "-"} | คิว: ${o.queue_number || "-"}</div>
+              <div style="font-size: 10px; color: #555;">${new Date(o.created_at).toLocaleString('th-TH')}</div>
+            </div>
+            <div class="receipt-body" style="margin-top: 10px;">
+              ${itemsHtml}
+            </div>
+            <div class="receipt-total" style="font-size: 15px; border-top: 1px dashed #000; padding-top: 5px; margin-top: 10px;">
+              <b>ยอดรวม: ${Number(o.total).toLocaleString()} บาท</b>
+            </div>
+            <div class="receipt-footer" style="margin-top: 15px; text-align: center; font-size: 11px;">
+              *** ขอบคุณที่อุดหนุนครับ ***<br>
+              (โปรดเก็บใบเสร็จเพื่อตรวจสอบรายการ)
+            </div>
+          </div>
+        `;
+
+        const printArea = document.getElementById("printReceiptArea");
+        printArea.innerHTML = receiptHtml;
+        
+        setTimeout(() => {
+          window.print(); 
+        }, 500);
+      });
+    }
+
+    // ==========================================
+    // เริ่มต้นทำงาน
+    // ==========================================
+    window.onload = async () => {
+      const ok = await checkStaffAuth();
+      if (!ok) return;
+      loadBrandForStaff();
+      loadMenuForPOS();
+      subscribeStaffRealtime();
+    };
+  </script>
+</body>
+</html>
