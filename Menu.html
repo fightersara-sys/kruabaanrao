@@ -467,7 +467,7 @@
         }
         res = await supabaseClient.from("orders").update({ items: cart, total: total, house: finalHouseNo }).eq("id", orderId);
       } else {
-        res = await supabaseClient.from("orders").insert([{ house: finalHouseNo, items: cart, total, status: "รอรับออเดอร์" }]).select();
+        res = await supabaseClient.from("orders").insert([{ house: finalHouseNo, items: cart, total, status: "รอรับออเดอร์" line_user_id: localStorage.getItem("lineUserId") || null}]).select();
         if (res.data?.[0]) {
           localStorage.setItem("currentOrderId", res.data[0].id);
           // สั่งรันคิวทันที เพื่อให้หน้าสถานะโชว์เลขคิวเลยไม่ต้องรอ Admin เปิดหน้าจอ

@@ -201,6 +201,16 @@
       try {
         if (typeof liff !== "undefined" && MY_LIFF_ID && MY_LIFF_ID !== "ใส่_LIFF_ID_ของคุณที่นี่") {
           await liff.init({ liffId: MY_LIFF_ID });
+          if (liff.isLoggedIn()) {
+  try {
+    const profile = await liff.getProfile();
+    if (profile?.userId) {
+      localStorage.setItem("lineUserId", profile.userId);
+    }
+  } catch (e) {
+    console.warn("ดึง LINE Profile ไม่สำเร็จ:", e);
+  }
+}
         }
       } catch (err) {
         console.warn("LIFF Init Warning:", err);
