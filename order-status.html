@@ -60,8 +60,16 @@
 
   .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 1000; align-items: center; justify-content: center; }
   .modal { background: white; width: 95%; max-width: 450px; border-radius: 30px; padding: 35px; animation: slideUp 0.3s; }
-  input { user-select: text; cursor: text; border-radius: 12px; border: 1px solid #ddd; padding: 10px; width: 100%; font-size: 18px; }
-
+  input {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  padding: 10px;
+  width: 100%;
+  font-size: 18px;
+}
   @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.0/dist/umd/supabase.min.js"></script>
@@ -271,36 +279,59 @@
 
   async function uploadSlip() {
     const fileInput = document.getElementById("slipInput");
-    let file = fileInput.files[0];
-    if (!file) return alert("กรุณาเลือกรูปภาพสลิปก่อนครับ");
+    const rawFile = fileInput.files[0];
+    if (!rawFile) return alert("กรุณาเลือกรูปภาพสลิปก่อนครับ");
 
-    const btn = document.getElementById("btnUpload"); 
-    btn.innerText = "กำลังบีบอัดรูป..."; btn.disabled = true;
-    
+    const btn = document.getElementById("btnUpload");
+    btn.innerText = "กำลังเตรียมรูป..."; btn.disabled = true;
+
     try {
-      // เรียกใช้ฟังก์ชันบีบอัดรูปภาพ
-      file = await compressImage(file);
-      btn.innerText = "กำลังอัปโหลด...";
+      let fileToUpload = rawFile;
+      let contentType = rawFile.type || "image/jpeg";
+      let ext = "jpg";
 
-      const fname = `slip_${orderId}_${Date.now()}.jpg`; 
-      const { data, error } = await supabaseClient.storage.from("payment-slip").upload(fname, file);
-      if (error) throw error;
-
-      if (data) { 
-        const { data: url } = supabaseClient.storage.from("payment-slip").getPublicUrl(fname); 
-        const { error: upOrdErr } = await supabaseClient
-          .from("orders")
-          .update({ payment_method: "QR", payment_slip: url.publicUrl, status: "รอตรวจสอบ" })
-          .eq("id", orderId);
-        if (upOrdErr) throw upOrdErr;
-        alert("ส่งหลักฐานการโอนเงินเรียบร้อยแล้ว!"); 
-        closeOverlay(); loadOrder(); 
+      // พยายามบีบอัดรูป ถ้า LINE WebView ไม่รองรับให้ส่งไฟล์ต้นฉบับแทน
+      try {
+        fileToUpload = await compressImage(rawFile);
+        contentType = "image/jpeg";
+      } catch (compErr) {
+        console.warn("Skip compress in WebView:", compErr);
+        ext = (rawFile.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
       }
+
+      btn.innerText = "กำลังอัปโหลด...";
+      const fname = `slip_${orderId}_${Date.now()}.${ext}`;
+
+      const { data, error } = await supabaseClient.storage
+        .from("payment-slip")
+        .upload(fname, fileToUpload, { contentType, upsert: false });
+      if (error) throw new Error("Storage: " + error.message);
+
+      const { data: url } = supabaseClient.storage.from("payment-slip").getPublicUrl(fname);
+      const updateData = { payment_method: "QR", payment_slip: url.publicUrl };
+      if (!currentOrder || currentOrder.status === "รอรับออเดอร์") {
+        updateData.status = "รอตรวจสอบ";
+      }
+
+      const { data: updatedRows, error: upOrdErr } = await supabaseClient
+        .from("orders")
+        .update(updateData)
+        .eq("id", orderId)
+        .select();
+
+      if (upOrdErr) throw new Error("Database: " + upOrdErr.message);
+      if (!updatedRows || updatedRows.length === 0) {
+        throw new Error("สิทธิ์ RLS บล็อกการอัปเดตออเดอร์ (anon)");
+      }
+
+      alert("ส่งหลักฐานการโอนเงินเรียบร้อยแล้ว!");
+      closeOverlay();
+      loadOrder();
     } catch (err) {
-      alert("เกิดข้อผิดพลาดในการอัปโหลด: " + err.message);
+      alert("อัปโหลดไม่สำเร็จ: " + (err.message || err));
       btn.innerText = "ส่งหลักฐาน"; btn.disabled = false;
     }
-  }
+  }                    
 
   function openCashPay(total) { document.getElementById("overlay").style.display = "flex"; document.getElementById("modalContent").innerHTML = `<h3 style="margin-top:0;">ชำระเงินสด</h3><p>ระบุจำนวนเงินที่จะจ่าย</p><input type="number" id="cashAmt" placeholder="เช่น 500" style="width:100%; padding:15px; border-radius:15px; border:1px solid #ddd; font-size:20px;"><button class="btn btn-primary" style="width:100%; margin-top:20px;" onclick="confirmCash(${total})">ยืนยัน</button>`; }
   async function confirmCash(total) {
