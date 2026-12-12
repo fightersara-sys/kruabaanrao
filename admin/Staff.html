@@ -772,7 +772,8 @@ function subscribeStaffRealtime() {
       const oldHtml = btnContainer ? btnContainer.innerHTML : "";
       if (btnContainer) btnContainer.innerHTML = `<button class="btn btn-upload" disabled>กำลังอัปโหลดรูป...</button>`;
 
-      const fileName = `delivery_${orderId}_${Date.now()}_${file.name}`.replace(/\s+/g, '_');
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const fileName = `delivery_${orderId}_${Date.now()}.${ext}`;
       // ใช้ Bucket "delivery-images" ให้ตรงกับ Admin.html
       const { error: uploadError } = await supabaseClient.storage.from('delivery-images').upload(fileName, file);
 

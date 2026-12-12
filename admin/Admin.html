@@ -1090,7 +1090,8 @@ async function handleDeliveryUpload(event) {
   const statusTd = document.getElementById(`order-status-${id}`);
   if (statusTd) statusTd.innerHTML = `<span style="color:blue">กำลังอัปโหลด...</span>`;
 
-  const fileName = `delivery_${Date.now()}_${file.name}`.replace(/\s+/g,'_');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const fileName = `delivery_${id}_${Date.now()}.${ext}`;
   const { error } = await supabaseClient.storage.from("delivery-images").upload(fileName, file);
   
   if(error) {
