@@ -97,6 +97,7 @@
     <div class="btn-group">
       <button class="btn btn-primary" id="btnEdit" onclick="editOrder()">✏️ แก้ไขออเดอร์</button>
       <button class="btn btn-danger" id="btnCancel" onclick="confirmCancelOrder()">❌ ยกเลิกออเดอร์</button>
+      <button class="btn btn-outline" id="btnSwitchOrder" style="grid-column: span 2; display: none; border-color: var(--primary); color: var(--primary); background: var(--primary-light);" onclick="openTodayOrdersModal()">📋 สลับดูออเดอร์อื่นของวันนี้</button>
       <button class="btn btn-outline" style="grid-column: span 2;" onclick="backHome()">🏠 กลับหน้าหลัก</button>
     </div>
   </div>
@@ -111,6 +112,8 @@
   const DEFAULT_IMG = "https://vxutzcrwqbnkcwxtdphy.supabase.co/storage/v1/object/public/Logo/logo.png";
   let orderId = Number(localStorage.getItem("currentOrderId"));
   let currentOrder = null; let latestStoreQRUrl = null; let menuImageMap = {}; let optionMap = {};
+  let realtimeChannel = null;
+  let todayHouseOrders = [];
 
   async function init() {
     if (!orderId) { document.getElementById("mainContainer").innerHTML = `<div class="order-card" style="text-align:center;"><h3>ไม่พบข้อมูลออเดอร์</h3><button class="btn btn-primary" onclick="backHome()">กลับหน้าหลัก</button></div>`; return; }
@@ -132,6 +135,82 @@
     }
     currentOrder = data;
     renderOrder(data);
+    loadTodayHouseOrders(data.house);
+  }
+
+  async function loadTodayHouseOrders(rawHouse) {
+    const cleanHouse = (rawHouse || "").replace(/\(หมายเหตุ:.*?\)/, "").trim();
+    const btn = document.getElementById("btnSwitchOrder");
+    if (!cleanHouse || !btn) return;
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+
+    const { data, error } = await supabaseClient
+      .from("orders")
+      .select("id, house, queue_number, status, total, items, created_at, payment_method, payment_slip")
+      .not("status", "eq", "ยกเลิก")
+      .gte("created_at", startOfToday.toISOString())
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return;
+
+    todayHouseOrders = data.filter(o => {
+      const h = (o.house || "").trim();
+      return h === cleanHouse || h.startsWith(`${cleanHouse} (หมายเหตุ:`);
+    });
+
+    if (todayHouseOrders.length > 1) {
+      btn.style.display = "block";
+      btn.innerText = `📋 สลับดูออเดอร์อื่นของวันนี้ (มี ${todayHouseOrders.length} ออเดอร์)`;
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
+  function openTodayOrdersModal() {
+    if (!todayHouseOrders.length) return;
+    document.getElementById("overlay").style.display = "flex";
+    const modalContent = document.getElementById("modalContent");
+
+    modalContent.innerHTML = `
+      <h3 style="margin:0 0 12px;text-align:center;color:var(--primary);">📋 ออเดอร์ทั้งหมดของวันนี้</h3>
+      <div id="switchOrderList" style="max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;"></div>
+      <button class="btn btn-outline" style="width:100%;margin-top:15px;" onclick="closeOverlay()">ปิดหน้าต่าง</button>
+    `;
+
+    const listEl = document.getElementById("switchOrderList");
+    todayHouseOrders.forEach(o => {
+      const isCurrent = o.id === orderId;
+      const items = Array.isArray(o.items) ? o.items : [];
+      const preview = items.slice(0, 2).map(it => `${escapeHtml(it.food || "เมนู")} ×${Number(it.qty || 1)}`).join(", ");
+      const more = items.length > 2 ? ` +อีก ${items.length - 2}` : "";
+      const timeStr = o.created_at
+        ? new Date(o.created_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })
+        : "-";
+
+      const card = document.createElement("div");
+      card.style.cssText = `padding:12px 14px;border-radius:16px;cursor:pointer;border:2px solid ${isCurrent ? "var(--primary)" : "#eee"};background:${isCurrent ? "#fffaf5" : "#fff"};`;
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b style="color:var(--primary);">${o.queue_number ? `คิว #${o.queue_number}` : `ออเดอร์ #${o.id}`} ${isCurrent ? '<span style="font-size:11px;background:var(--primary);color:#fff;padding:2px 7px;border-radius:10px;margin-left:4px;">กำลังดูอยู่</span>' : ""}</b>
+          <span style="font-size:12px;font-weight:bold;color:#555;">${escapeHtml(o.status || "รอรับออเดอร์")}</span>
+        </div>
+        <div style="font-size:12px;color:#888;margin-top:3px;">⏰ ${timeStr} น. | ยอด ฿${Number(o.total || 0).toLocaleString()}</div>
+        <div style="font-size:13px;color:#444;margin-top:5px;">🍛 ${preview || "-"}${more}</div>
+      `;
+      card.onclick = () => switchOrder(o.id);
+      listEl.appendChild(card);
+    });
+  }
+
+  async function switchOrder(newOrderId) {
+    orderId = Number(newOrderId);
+    localStorage.setItem("currentOrderId", orderId);
+    closeOverlay();
+    await loadOrder();
+    subscribeRealtime();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function escapeHtml(text) {
@@ -346,9 +425,18 @@
     loadOrder();
   }
   function subscribeRealtime() {
-    supabaseClient.channel(`status-monitor-${orderId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, (p) => { renderOrder(p.new); })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => { renderOrder(null); })
+    if (realtimeChannel) {
+      supabaseClient.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+    realtimeChannel = supabaseClient.channel(`status-monitor-${orderId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, (p) => {
+        currentOrder = p.new;
+        renderOrder(p.new);
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` }, () => {
+        renderOrder(null);
+      })
       .subscribe();
   }
   function closeOverlay() { document.getElementById("overlay").style.display = "none"; }
