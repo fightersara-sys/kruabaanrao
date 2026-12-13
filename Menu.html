@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>เมนูอาหาร - ร้านครัวบ้านเรา</title>
 <style>
+  input, textarea { -webkit-user-select: text; user-select: text; cursor: text; }
   :root {
     --primary: #ff6600;
     --primary-hover: #e05500;
@@ -467,7 +468,7 @@
         }
         res = await supabaseClient.from("orders").update({ items: cart, total: total, house: finalHouseNo }).eq("id", orderId);
       } else {
-        res = await supabaseClient.from("orders").insert([{ house: finalHouseNo, items: cart, total, status: "รอรับออเดอร์" line_user_id: localStorage.getItem("lineUserId") || null}]).select();
+        res = await supabaseClient.from("orders").insert([{ house: finalHouseNo, items: cart, total, status: "รอรับออเดอร์", line_user_id: localStorage.getItem("lineUserId") || null}]).select();
         if (res.data?.[0]) {
           localStorage.setItem("currentOrderId", res.data[0].id);
           // สั่งรันคิวทันที เพื่อให้หน้าสถานะโชว์เลขคิวเลยไม่ต้องรอ Admin เปิดหน้าจอ
